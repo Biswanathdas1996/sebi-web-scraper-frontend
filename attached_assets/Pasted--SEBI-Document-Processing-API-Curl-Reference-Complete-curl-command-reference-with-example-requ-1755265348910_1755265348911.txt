@@ -1,0 +1,593 @@
+# SEBI Document Processing API - Curl Reference
+
+Complete curl command reference with example requests and responses for all API endpoints.
+
+## Base URL
+
+```
+http://localhost:8000
+```
+
+## Authentication
+
+No authentication required for this API.
+
+---
+
+## 1. Health Check
+
+### Request
+
+```bash
+curl -X GET "http://localhost:8000/" \
+     -H "Accept: application/json"
+```
+
+### Response
+
+```json
+{
+  "message": "SEBI Document Processing API is running",
+  "version": "1.0.0",
+  "langsmith_enabled": true,
+  "timestamp": "2025-08-15T10:30:00.123456"
+}
+```
+
+---
+
+## 2. Trigger Workflow
+
+### Minimal Request
+
+```bash
+curl -X POST "http://localhost:8000/api/trigger-workflow" \
+     -H "Content-Type: application/json" \
+     -d '{}'
+```
+
+### Full Request
+
+```bash
+curl -X POST "http://localhost:8000/api/trigger-workflow" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "page_numbers": [1, 2, 3],
+       "download_folder": "my_custom_folder",
+       "save_results": true
+     }'
+```
+
+### Success Response
+
+```json
+{
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "initiated",
+  "message": "Workflow has been initiated and is running in the background",
+  "started_at": "2025-08-15T10:30:00.123456"
+}
+```
+
+### Error Response (Validation)
+
+```json
+{
+  "detail": [
+    {
+      "loc": ["body", "page_numbers", 0],
+      "msg": "ensure this value is greater than 0",
+      "type": "value_error.number.not_gt",
+      "ctx": { "limit_value": 0 }
+    }
+  ]
+}
+```
+
+---
+
+## 3. Check Workflow Status
+
+### Request
+
+```bash
+curl -X GET "http://localhost:8000/api/workflow-status/550e8400-e29b-41d4-a716-446655440000" \
+     -H "Accept: application/json"
+```
+
+### Response - Initiated
+
+```json
+{
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "initiated",
+  "workflow_id": "N/A"
+}
+```
+
+### Response - Running
+
+```json
+{
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "running",
+  "workflow_id": "sebi_workflow_20250815_103000"
+}
+```
+
+### Response - Completed Successfully
+
+```json
+{
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "completed",
+  "workflow_id": "sebi_workflow_20250815_103000",
+  "duration": "0:05:30.123456",
+  "final_status": "SUCCESS",
+  "errors": [],
+  "results": {
+    "scraping_summary": {
+      "pages_processed": 3,
+      "files_downloaded": 75,
+      "links_found": 80
+    },
+    "processing_summary": {
+      "files_processed": 70,
+      "total_files": 75
+    },
+    "analysis_summary": {
+      "documents_analyzed": 70,
+      "successful_analyses": 68,
+      "failed_analyses": 2
+    }
+  }
+}
+```
+
+### Response - Completed with Errors
+
+```json
+{
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "completed",
+  "workflow_id": "sebi_workflow_20250815_103000",
+  "duration": "0:03:45.789012",
+  "final_status": "COMPLETED_WITH_ERRORS",
+  "errors": [
+    "Failed to download: https://example.com/invalid-link.pdf",
+    "PDF parsing failed for: corrupted_document.pdf"
+  ],
+  "results": {
+    "scraping_summary": {
+      "pages_processed": 2,
+      "files_downloaded": 30,
+      "links_found": 35
+    },
+    "analysis_summary": {
+      "documents_analyzed": 28,
+      "successful_analyses": 25,
+      "failed_analyses": 3
+    }
+  }
+}
+```
+
+### Response - Failed
+
+```json
+{
+  "task_id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "failed",
+  "workflow_id": "sebi_workflow_20250815_103000",
+  "errors": ["Network connection timeout", "Unable to access SEBI website"],
+  "final_status": "FAILED"
+}
+```
+
+### Response - Task Not Found
+
+```json
+{
+  "detail": "Task not found"
+}
+```
+
+---
+
+## 4. Get Scraping Metadata
+
+### Request
+
+```bash
+curl -X GET "http://localhost:8000/api/scraping-metadata" \
+     -H "Accept: application/json"
+```
+
+### Success Response
+
+```json
+{
+  "message": "Scraping metadata retrieved successfully",
+  "file_path": "output/scraping_metadata.json",
+  "timestamp": "2025-08-15T10:35:00.123456",
+  "data": {
+    "workflow_id": "sebi_workflow_20250815_103000",
+    "timestamp": "2025-08-15T10:30:00.123456",
+    "pages_processed": [1, 2],
+    "total_links": 50,
+    "total_downloaded_files": 45,
+    "successful_downloads": 45,
+    "failed_downloads": 5,
+    "download_folder": "test_enhanced_metadata",
+    "scraping_details": [
+      {
+        "page_number": 1,
+        "url": "https://www.sebi.gov.in/web/sebi/reports-and-statistics/reports/annual-reports?pageno=1",
+        "links_found": 25,
+        "links_downloaded": 23,
+        "failed_links": 2,
+        "processing_time": "0:02:30.456789"
+      }
+    ],
+    "files": [
+      {
+        "filename": "page_1_1_Annual_Report_2023.pdf",
+        "original_url": "https://www.sebi.gov.in/reports/annual-reports/2023.pdf",
+        "file_size": 2048576,
+        "download_status": "success"
+      }
+    ]
+  }
+}
+```
+
+### File Not Found Response
+
+```json
+{
+  "detail": "Scraping metadata file not found"
+}
+```
+
+---
+
+## 5. Get Analysis Results
+
+### Request
+
+```bash
+curl -X GET "http://localhost:8000/api/analysis-results" \
+     -H "Accept: application/json"
+```
+
+### Success Response
+
+```json
+{
+  "message": "Analysis results retrieved successfully",
+  "file_path": "output/sebi_document_analysis_results.json",
+  "timestamp": "2025-08-15T10:35:00.123456",
+  "data": {
+    "workflow_id": "sebi_workflow_20250815_103000",
+    "analysis_timestamp": "2025-08-15T10:32:00.123456",
+    "total_documents": 45,
+    "successfully_analyzed": 43,
+    "failed_analysis": 2,
+    "processing_summary": {
+      "total_processing_time": "0:08:45.123456",
+      "average_time_per_document": "0:00:12.345678"
+    },
+    "documents": [
+      {
+        "filename": "page_1_1_Annual_Report_2023.pdf",
+        "file_path": "test_enhanced_metadata/page_1_1_Annual_Report_2023.pdf",
+        "analysis_status": "success",
+        "processing_time": "0:00:15.123456",
+        "content_summary": "This document contains SEBI's annual report for 2023, covering regulatory activities, market oversight, and policy changes.",
+        "key_topics": [
+          "Market Regulation",
+          "Investor Protection",
+          "Corporate Governance",
+          "Market Development"
+        ],
+        "document_type": "Annual Report",
+        "publication_year": "2023",
+        "page_count": 150,
+        "language": "English",
+        "classification": {
+          "category": "regulatory_report",
+          "subcategory": "annual_report",
+          "confidence_score": 0.95
+        },
+        "metadata": {
+          "author": "Securities and Exchange Board of India",
+          "creation_date": "2023-12-31",
+          "file_size": 2048576,
+          "pdf_version": "1.7"
+        }
+      }
+    ],
+    "failed_documents": [
+      {
+        "filename": "corrupted_file.pdf",
+        "file_path": "test_enhanced_metadata/corrupted_file.pdf",
+        "error": "PDF parsing failed: File appears to be corrupted",
+        "error_type": "parsing_error"
+      }
+    ],
+    "analysis_statistics": {
+      "document_types": {
+        "Annual Report": 12,
+        "Regulatory Guide": 8,
+        "Circular": 15,
+        "Press Release": 8
+      },
+      "categories": {
+        "regulatory_report": 20,
+        "investor_protection": 15,
+        "market_regulation": 8
+      }
+    }
+  }
+}
+```
+
+---
+
+## 6. Download Files
+
+### Download Scraping Metadata
+
+```bash
+curl -X GET "http://localhost:8000/api/download-scraping-metadata" \
+     -H "Accept: application/json" \
+     -o "downloaded_scraping_metadata.json"
+```
+
+### Download Analysis Results
+
+```bash
+curl -X GET "http://localhost:8000/api/download-analysis-results" \
+     -H "Accept: application/json" \
+     -o "downloaded_analysis_results.json"
+```
+
+### Success Response
+
+Direct file download (no JSON wrapper)
+
+### File Not Found Response
+
+```json
+{
+  "detail": "Analysis results file not found"
+}
+```
+
+---
+
+## 7. List All Tasks
+
+### Request
+
+```bash
+curl -X GET "http://localhost:8000/api/list-tasks" \
+     -H "Accept: application/json"
+```
+
+### Response
+
+```json
+{
+  "message": "Found 3 tasks",
+  "timestamp": "2025-08-15T10:40:00.123456",
+  "tasks": [
+    {
+      "task_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "completed",
+      "started_at": "2025-08-15T10:30:00.123456",
+      "completed_at": "2025-08-15T10:35:30.654321",
+      "page_numbers": [1, 2],
+      "download_folder": "test_enhanced_metadata",
+      "workflow_id": "sebi_workflow_20250815_103000"
+    },
+    {
+      "task_id": "660f9511-f39c-52e5-b827-557766551111",
+      "status": "running",
+      "started_at": "2025-08-15T10:38:00.123456",
+      "page_numbers": [3],
+      "download_folder": "test_enhanced_metadata"
+    },
+    {
+      "task_id": "770fa622-f4ad-63f6-c938-668877662222",
+      "status": "failed",
+      "started_at": "2025-08-15T10:25:00.123456",
+      "completed_at": "2025-08-15T10:27:15.456789",
+      "page_numbers": [5],
+      "download_folder": "test_enhanced_metadata"
+    }
+  ]
+}
+```
+
+### Empty Response
+
+```json
+{
+  "message": "Found 0 tasks",
+  "timestamp": "2025-08-15T10:40:00.123456",
+  "tasks": []
+}
+```
+
+---
+
+## 8. Clear Completed Tasks
+
+### Request
+
+```bash
+curl -X DELETE "http://localhost:8000/api/clear-tasks" \
+     -H "Accept: application/json"
+```
+
+### Success Response
+
+```json
+{
+  "message": "Cleared 2 completed/failed tasks",
+  "remaining_tasks": 1,
+  "timestamp": "2025-08-15T10:42:00.123456"
+}
+```
+
+### No Tasks to Clear
+
+```json
+{
+  "message": "Cleared 0 completed/failed tasks",
+  "remaining_tasks": 0,
+  "timestamp": "2025-08-15T10:42:00.123456"
+}
+```
+
+---
+
+## Common Usage Patterns
+
+### 1. Monitor Workflow Progress
+
+```bash
+# Start workflow
+TASK_ID=$(curl -s -X POST "http://localhost:8000/api/trigger-workflow" \
+  -H "Content-Type: application/json" \
+  -d '{"page_numbers": [1]}' | jq -r '.task_id')
+
+# Check status every 30 seconds
+while true; do
+  STATUS=$(curl -s "http://localhost:8000/api/workflow-status/$TASK_ID" | jq -r '.status')
+  echo "Current status: $STATUS"
+
+  if [[ "$STATUS" == "completed" || "$STATUS" == "failed" ]]; then
+    break
+  fi
+
+  sleep 30
+done
+
+# Get final results
+curl -s "http://localhost:8000/api/workflow-status/$TASK_ID" | jq '.'
+```
+
+### 2. Batch Download Results
+
+```bash
+# Download both result files
+curl -X GET "http://localhost:8000/api/download-scraping-metadata" -o scraping_metadata.json
+curl -X GET "http://localhost:8000/api/download-analysis-results" -o sebi_document_analysis_results.json
+
+echo "Files downloaded successfully!"
+ls -la *.json
+```
+
+### 3. Workflow Health Check
+
+```bash
+# Check API status
+curl -s "http://localhost:8000/" | jq '.message'
+
+# List all current tasks
+curl -s "http://localhost:8000/api/list-tasks" | jq '.tasks[] | {task_id, status, started_at}'
+
+# Clear old completed tasks
+curl -X DELETE "http://localhost:8000/api/clear-tasks" | jq '.message'
+```
+
+### 4. Error Handling Example
+
+```bash
+# Trigger workflow with error handling
+response=$(curl -s -w "%{http_code}" -X POST "http://localhost:8000/api/trigger-workflow" \
+  -H "Content-Type: application/json" \
+  -d '{"page_numbers": [1]}')
+
+http_code="${response: -3}"
+body="${response%???}"
+
+if [ "$http_code" -eq 200 ]; then
+  echo "Workflow triggered successfully"
+  echo "$body" | jq '.task_id'
+else
+  echo "Error: HTTP $http_code"
+  echo "$body" | jq '.detail'
+fi
+```
+
+---
+
+## Response Headers
+
+All successful responses include:
+
+- `Content-Type: application/json`
+- `Content-Length: <size>`
+
+File download responses include:
+
+- `Content-Type: application/json`
+- `Content-Disposition: attachment; filename="<filename>"`
+
+## Rate Limiting
+
+No rate limiting is currently implemented, but it's recommended to:
+
+- Wait for current workflows to complete before starting new ones
+- Monitor system resources when processing large page ranges
+- Use reasonable intervals when polling workflow status
+
+## Troubleshooting
+
+### Connection Refused
+
+```bash
+curl: (7) Failed to connect to localhost port 8000: Connection refused
+```
+
+**Solution**: Start the API server with `python api.py` or `python start_api.py`
+
+### Invalid JSON
+
+```bash
+curl -X POST "http://localhost:8000/api/trigger-workflow" -d "invalid json"
+```
+
+**Response**:
+
+```json
+{
+  "detail": [
+    {
+      "loc": ["body", 1],
+      "msg": "Expecting property name enclosed in double quotes",
+      "type": "value_error.jsondecode",
+      "ctx": {
+        "msg": "Expecting property name enclosed in double quotes",
+        "doc": "invalid json",
+        "pos": 1
+      }
+    }
+  ]
+}
+```
+
+### File Not Found
+
+When requesting results before workflow completion:
+
+```json
+{
+  "detail": "Scraping metadata file not found"
+}
+```
+
+**Solution**: Wait for workflow to complete or check workflow status first.
