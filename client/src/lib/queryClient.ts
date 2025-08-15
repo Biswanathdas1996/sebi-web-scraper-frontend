@@ -22,10 +22,18 @@ export async function apiRequest(
 
     await throwIfResNotOk(res);
     return res;
-  } catch (error) {
-    // Handle fetch errors (network issues, API not available, etc.)
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      throw new Error(`API unavailable: Cannot connect to SEBI API. Please ensure the API server is running at ${url.split('/api')[0]}`);
+  } catch (error: any) {
+    // Handle all fetch-related errors gracefully
+    const isNetworkError = error instanceof TypeError || 
+                           error.name === 'TypeError' ||
+                           error.message?.includes('fetch') ||
+                           error.message?.includes('Failed to fetch') ||
+                           error.message?.includes('NetworkError');
+    
+    if (isNetworkError) {
+      // Don't throw - return a mock response to prevent runtime errors
+      console.warn('SEBI API unavailable:', error.message);
+      throw new Error('API_UNAVAILABLE');
     }
     throw error;
   }
@@ -48,10 +56,17 @@ export const getQueryFn: <T>(options: {
 
       await throwIfResNotOk(res);
       return await res.json();
-    } catch (error) {
-      // Handle fetch errors gracefully
-      if (error instanceof TypeError && error.message.includes('fetch')) {
-        throw new Error(`API unavailable: Cannot connect to SEBI API. Please ensure the API server is running.`);
+    } catch (error: any) {
+      // Handle all fetch-related errors gracefully
+      const isNetworkError = error instanceof TypeError || 
+                             error.name === 'TypeError' ||
+                             error.message?.includes('fetch') ||
+                             error.message?.includes('Failed to fetch') ||
+                             error.message?.includes('NetworkError');
+      
+      if (isNetworkError) {
+        console.warn('SEBI API unavailable for query:', queryKey);
+        throw new Error('API_UNAVAILABLE');
       }
       throw error;
     }

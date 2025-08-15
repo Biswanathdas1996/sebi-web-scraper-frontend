@@ -8,7 +8,8 @@ export default function ApiHealth() {
   const { data: healthData, isLoading, refetch } = useQuery({
     queryKey: ["/"],
     queryFn: () => sebiApi.getHealth(),
-    refetchInterval: 30000, // Check every 30 seconds
+    refetchInterval: false, // Disabled auto-refresh to prevent errors when API unavailable
+    retry: false,
   });
 
   const isConnected = !isLoading && healthData;

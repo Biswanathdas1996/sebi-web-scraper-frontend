@@ -17,14 +17,8 @@ export default function Dashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Auto-refresh tasks every 10 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      queryClient.invalidateQueries({ queryKey: ["/api/list-tasks"] });
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [queryClient]);
+  // Auto-refresh disabled to prevent API errors when external service unavailable
+  // Users can manually refresh using the refresh button
 
   const handleViewDocument = (document: DocumentDetail) => {
     setSelectedDocument(document);
