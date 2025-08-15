@@ -10,6 +10,17 @@ import type {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
+// Check if API is available
+let isApiAvailable = true;
+const checkApiAvailability = async () => {
+  try {
+    await fetch(`${API_BASE_URL}/`, { method: 'HEAD' });
+    isApiAvailable = true;
+  } catch {
+    isApiAvailable = false;
+  }
+};
+
 export const sebiApi = {
   // Health check
   async getHealth(): Promise<ApiHealth> {
