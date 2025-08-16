@@ -17,7 +17,7 @@ export default function ScrapingResults() {
     retry: false,
   });
 
-  const filteredFiles = scrapingData?.data.files.filter(file => 
+  const filteredFiles = scrapingData?.data?.files?.filter(file => 
     file.filename.toLowerCase().includes(searchQuery.toLowerCase())
   ) || [];
 
@@ -87,19 +87,19 @@ export default function ScrapingResults() {
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-blue-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-blue-600">{scrapingData.data.total_links}</div>
+            <div className="text-2xl font-bold text-blue-600">{scrapingData?.data?.total_links || 0}</div>
             <div className="text-sm text-blue-700">Total Links Found</div>
           </div>
           <div className="bg-emerald-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-emerald-600">{scrapingData.data.total_downloaded_files}</div>
+            <div className="text-2xl font-bold text-emerald-600">{scrapingData?.data?.total_downloaded_files || 0}</div>
             <div className="text-sm text-emerald-700">Files Downloaded</div>
           </div>
           <div className="bg-amber-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-amber-600">{scrapingData.data.pages_processed.length}</div>
+            <div className="text-2xl font-bold text-amber-600">{scrapingData?.data?.pages_processed?.length || 0}</div>
             <div className="text-sm text-amber-700">Pages Processed</div>
           </div>
           <div className="bg-slate-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-slate-600">{scrapingData.data.successful_downloads}</div>
+            <div className="text-2xl font-bold text-slate-600">{scrapingData?.data?.successful_downloads || 0}</div>
             <div className="text-sm text-slate-700">Successful Downloads</div>
           </div>
         </div>

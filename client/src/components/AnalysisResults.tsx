@@ -22,22 +22,22 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
     retry: false,
   });
 
-  const filteredDocuments = analysisData?.data.documents.filter(doc => 
+  const filteredDocuments = analysisData?.data?.documents?.filter(doc => 
     selectedDocType === "all" || doc.document_type === selectedDocType
   ) || [];
 
   const handleViewDocument = (doc: any) => {
     const documentDetail: DocumentDetail = {
-      filename: doc.filename,
-      fileSize: `${(doc.metadata.file_size / 1024 / 1024).toFixed(1)} MB`,
-      pageCount: doc.page_count,
-      language: doc.language,
-      documentType: doc.document_type,
-      category: doc.classification.category,
-      confidence: `${(doc.classification.confidence_score * 100).toFixed(0)}%`,
-      processingTime: doc.processing_time,
-      contentSummary: doc.content_summary,
-      keyTopics: doc.key_topics,
+      filename: doc.filename || "Unknown",
+      fileSize: doc.metadata?.file_size ? `${(doc.metadata.file_size / 1024 / 1024).toFixed(1)} MB` : "Unknown",
+      pageCount: doc.page_count || 0,
+      language: doc.language || "Unknown",
+      documentType: doc.document_type || "Unknown",
+      category: doc.classification?.category || "Unknown",
+      confidence: doc.classification?.confidence_score ? `${(doc.classification.confidence_score * 100).toFixed(0)}%` : "Unknown",
+      processingTime: doc.processing_time || "Unknown",
+      contentSummary: doc.content_summary || "No summary available",
+      keyTopics: doc.key_topics || [],
     };
     onViewDocument(documentDetail);
   };
@@ -97,9 +97,11 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Document Types</SelectItem>
-                {Object.keys(analysisData.data.analysis_statistics.document_types).map(type => (
-                  <SelectItem key={type} value={type}>{type}</SelectItem>
-                ))}
+                {analysisData?.data?.analysis_statistics?.document_types ? 
+                  Object.keys(analysisData.data.analysis_statistics.document_types).map(type => (
+                    <SelectItem key={type} value={type}>{type}</SelectItem>
+                  )) : null
+                }
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm">
@@ -113,15 +115,15 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
         {/* Analysis Summary */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-purple-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-purple-600">{analysisData.data.total_documents}</div>
+            <div className="text-2xl font-bold text-purple-600">{analysisData?.data?.total_documents || 0}</div>
             <div className="text-sm text-purple-700">Total Documents</div>
           </div>
           <div className="bg-emerald-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-emerald-600">{analysisData.data.successfully_analyzed}</div>
+            <div className="text-2xl font-bold text-emerald-600">{analysisData?.data?.successfully_analyzed || 0}</div>
             <div className="text-sm text-emerald-700">Successfully Analyzed</div>
           </div>
           <div className="bg-red-50 p-4 rounded-lg">
-            <div className="text-2xl font-bold text-red-600">{analysisData.data.failed_analysis}</div>
+            <div className="text-2xl font-bold text-red-600">{analysisData?.data?.failed_analysis || 0}</div>
             <div className="text-sm text-red-700">Failed Analyses</div>
           </div>
         </div>
@@ -131,24 +133,32 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
           <div>
             <h4 className="text-md font-medium text-slate-800 mb-3">Document Types</h4>
             <div className="space-y-2">
-              {Object.entries(analysisData.data.analysis_statistics.document_types).map(([type, count]) => (
-                <div key={type} className="flex items-center justify-between p-3 bg-slate-50 rounded">
-                  <span className="text-sm">{type}</span>
-                  <span className="text-sm font-medium text-blue-600">{count}</span>
-                </div>
-              ))}
+              {analysisData?.data?.analysis_statistics?.document_types ? 
+                Object.entries(analysisData.data.analysis_statistics.document_types).map(([type, count]) => (
+                  <div key={type} className="flex items-center justify-between p-3 bg-slate-50 rounded">
+                    <span className="text-sm">{type}</span>
+                    <span className="text-sm font-medium text-blue-600">{count}</span>
+                  </div>
+                )) : (
+                  <div className="text-center py-4 text-slate-500">No document type data available</div>
+                )
+              }
             </div>
           </div>
 
           <div>
             <h4 className="text-md font-medium text-slate-800 mb-3">Top Categories</h4>
             <div className="space-y-2">
-              {Object.entries(analysisData.data.analysis_statistics.categories).map(([category, count]) => (
-                <div key={category} className="flex items-center justify-between p-3 bg-slate-50 rounded">
-                  <span className="text-sm">{category.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())}</span>
-                  <span className="text-sm font-medium text-emerald-600">{count}</span>
-                </div>
-              ))}
+              {analysisData?.data?.analysis_statistics?.categories ? 
+                Object.entries(analysisData.data.analysis_statistics.categories).map(([category, count]) => (
+                  <div key={category} className="flex items-center justify-between p-3 bg-slate-50 rounded">
+                    <span className="text-sm">{category.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())}</span>
+                    <span className="text-sm font-medium text-emerald-600">{count}</span>
+                  </div>
+                )) : (
+                  <div className="text-center py-4 text-slate-500">No category data available</div>
+                )
+              }
             </div>
           </div>
         </div>
@@ -195,7 +205,7 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
                       </TableCell>
                       <TableCell>
                         <Badge className="bg-slate-100 text-slate-800">
-                          {doc.classification.category.replace(/_/g, " ")}
+                          {doc.classification?.category?.replace(/_/g, " ") || "Unknown"}
                         </Badge>
                       </TableCell>
                       <TableCell>
