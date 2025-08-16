@@ -42,19 +42,13 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
         ? data.pageNumbers.split(",").map(p => parseInt(p.trim())).filter(p => !isNaN(p) && p > 0)
         : undefined;
 
-      const payload = {
+      return sebiApi.triggerWorkflow({
         page_numbers: pageNumbers,
         download_folder: data.downloadFolder || undefined,
         save_results: data.saveResults,
-      };
-      
-      console.log('Sending workflow payload:', payload);
-      const result = await sebiApi.triggerWorkflow(payload);
-      console.log('Workflow response:', result);
-      return result;
+      });
     },
     onSuccess: (result) => {
-      console.log('Workflow started successfully:', result);
       toast({
         title: "Workflow Started",
         description: `Task ${result.task_id} has been initiated successfully.`,
@@ -63,7 +57,6 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
       form.reset();
     },
     onError: (error) => {
-      console.error('Workflow error:', error);
       toast({
         title: "Workflow Failed",
         description: error.message || "Failed to start workflow. Please try again.",
@@ -86,7 +79,7 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
           </div>
           <div className="flex items-center space-x-2 text-sm text-slate-500">
             <Info className="w-4 h-4" />
-            <span>Base URL: <code className="bg-slate-100 px-2 py-1 rounded">http://localhost:5000</code></span>
+            <span>Base URL: <code className="bg-slate-100 px-2 py-1 rounded">http://localhost:8000</code></span>
           </div>
         </div>
       </CardHeader>

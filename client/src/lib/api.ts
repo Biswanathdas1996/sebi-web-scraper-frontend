@@ -8,14 +8,14 @@ import type {
   TaskList 
 } from "@shared/schema";
 
-// Use relative URLs when on same origin to avoid host mismatch issues
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+// Direct connection to external SEBI API
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
-// Check if API is available
+// Check if external SEBI API is available
 let isApiAvailable = true;
 const checkApiAvailability = async () => {
   try {
-    await fetch(`${API_BASE_URL}/api/health`, { 
+    await fetch(`${API_BASE_URL}/`, { 
       method: 'GET', 
       headers: { 
         'Accept': 'application/json',
@@ -31,7 +31,7 @@ const checkApiAvailability = async () => {
 export const sebiApi = {
   // Health check
   async getHealth(): Promise<ApiHealth> {
-    const response = await apiRequest("GET", `${API_BASE_URL}/api/health`);
+    const response = await apiRequest("GET", `${API_BASE_URL}/`);
     return response.json();
   },
 
