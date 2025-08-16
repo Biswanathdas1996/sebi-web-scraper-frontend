@@ -227,134 +227,259 @@ export default function AnalysisResults() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-6">
-        {/* Metadata Overview */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Calendar className="w-5 h-5" />
-              <span>Analysis Overview</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <div className="text-2xl font-bold text-blue-600">{metadata?.total_files}</div>
-                <div className="text-sm text-blue-700">Total Documents</div>
+      {/* Modern Analytics Container */}
+      <div className="relative max-w-7xl mx-auto px-6 py-12">
+        {/* Floating Background Elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-10 -left-4 w-96 h-96 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full opacity-5 blur-3xl animate-float" />
+          <div className="absolute top-40 -right-8 w-80 h-80 bg-gradient-to-br from-blue-400 to-cyan-400 rounded-full opacity-5 blur-3xl animate-float-delayed" />
+          <div className="absolute bottom-20 left-1/3 w-64 h-64 bg-gradient-to-br from-emerald-400 to-teal-400 rounded-full opacity-5 blur-3xl animate-blob" />
+        </div>
+
+        {/* Intelligence Analytics Dashboard */}
+        <div className="relative mb-12 p-8 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 dark:border-slate-700/50 overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-pink-500/10" />
+          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-500/20 to-transparent rounded-full blur-3xl" />
+          
+          <div className="relative">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h3 className="text-3xl font-bold text-slate-800 dark:text-white mb-2 flex items-center">
+                  <div className="w-2 h-10 bg-gradient-to-b from-purple-500 to-pink-500 rounded-full mr-4" />
+                  Intelligence Analytics
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 flex items-center">
+                  <Sparkles className="w-4 h-4 mr-2 text-purple-500 animate-pulse" />
+                  AI-powered document analysis results
+                </p>
               </div>
-              <div className="bg-emerald-50 p-4 rounded-lg">
-                <div className="text-2xl font-bold text-emerald-600">{departments.length}</div>
-                <div className="text-sm text-emerald-700">Departments</div>
-              </div>
-              <div className="bg-purple-50 p-4 rounded-lg">
-                <div className="text-2xl font-bold text-purple-600">
-                  {documents.reduce((sum: number, doc: AnalysisDocument) => sum + doc.actionable_items.length, 0)}
-                </div>
-                <div className="text-sm text-purple-700">Action Items</div>
+              <div className="flex items-center space-x-2 px-4 py-2 bg-slate-50/80 dark:bg-slate-800/80 backdrop-blur rounded-xl">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Live Analysis</span>
               </div>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Filters and Search */}
-        <Card className="mb-6">
-          <CardContent className="pt-6">
-            <div className="flex flex-col md:flex-row gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-2xl blur opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                <div className="relative p-6 bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl rounded-2xl shadow-lg border border-white/30 dark:border-slate-700/50">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="p-2 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl">
+                      <FileText className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="flex space-x-1">
+                      <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse" />
+                      <div className="w-1 h-1 bg-cyan-500 rounded-full animate-pulse animation-delay-2000" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-transparent bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text mb-1">
+                    {metadata?.total_files}
+                  </div>
+                  <div className="text-sm font-medium text-slate-600 dark:text-slate-400">Total Documents</div>
+                </div>
+              </div>
+              
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 rounded-2xl blur opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                <div className="relative p-6 bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl rounded-2xl shadow-lg border border-white/30 dark:border-slate-700/50">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-xl">
+                      <Building2 className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="flex space-x-1">
+                      <div className="w-1 h-1 bg-emerald-500 rounded-full animate-pulse" />
+                      <div className="w-1 h-1 bg-teal-500 rounded-full animate-pulse animation-delay-2000" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-transparent bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text mb-1">
+                    {departments.length}
+                  </div>
+                  <div className="text-sm font-medium text-slate-600 dark:text-slate-400">Departments</div>
+                </div>
+              </div>
+              
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl blur opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                <div className="relative p-6 bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl rounded-2xl shadow-lg border border-white/30 dark:border-slate-700/50">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl">
+                      <Target className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="flex space-x-1">
+                      <div className="w-1 h-1 bg-purple-500 rounded-full animate-pulse" />
+                      <div className="w-1 h-1 bg-pink-500 rounded-full animate-pulse animation-delay-2000" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-transparent bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text mb-1">
+                    {documents.reduce((sum: number, doc: AnalysisDocument) => sum + doc.actionable_items.length, 0)}
+                  </div>
+                  <div className="text-sm font-medium text-slate-600 dark:text-slate-400">Action Items</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Smart Search & Filter Control */}
+        <div className="relative mb-12 p-8 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 dark:border-slate-700/50">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-500/10 to-transparent rounded-full" />
+          
+          <div className="relative">
+            <div className="mb-6">
+              <h4 className="text-2xl font-bold text-slate-800 dark:text-white mb-2 flex items-center">
+                <div className="w-2 h-8 bg-gradient-to-b from-blue-500 to-purple-500 rounded-full mr-4" />
+                Smart Search & Filters
+              </h4>
+              <p className="text-slate-600 dark:text-slate-400">Advanced document discovery and filtering</p>
+            </div>
+            
+            <div className="flex flex-col md:flex-row gap-6">
               <div className="flex-1">
-                <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                  <Input
-                    placeholder="Search documents, summaries, or filenames..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
+                <div className="relative group">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-2xl opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                  <div className="relative">
+                    <Search className="w-5 h-5 absolute left-4 top-4 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                    <Input
+                      placeholder="Search documents, summaries, or filenames..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-12 h-12 bg-white/80 dark:bg-slate-800/80 backdrop-blur border-white/30 dark:border-slate-700/50 rounded-2xl"
+                    />
+                  </div>
                 </div>
               </div>
-              <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                <SelectTrigger className="w-full md:w-80">
-                  <Filter className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder="Filter by Department" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Departments</SelectItem>
-                  {departments.map((dept: string) => (
-                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="md:w-80">
+                <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                  <SelectTrigger className="h-12 bg-white/80 dark:bg-slate-800/80 backdrop-blur border-white/30 dark:border-slate-700/50 rounded-2xl">
+                    <div className="flex items-center">
+                      <Filter className="w-4 h-4 mr-2" />
+                      <SelectValue placeholder="Filter by Department" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Departments</SelectItem>
+                    {departments.map((dept: string) => (
+                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        
+        {/* Document Intelligence Grid */}
+        <div className="space-y-8">
+          <div className="flex items-center justify-between">
+            <h4 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+              <div className="w-2 h-8 bg-gradient-to-b from-emerald-500 to-teal-500 rounded-full mr-4" />
+              Document Intelligence Grid
+            </h4>
+            <div className="flex items-center space-x-2 px-4 py-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur rounded-xl">
+              <BarChart3 className="w-4 h-4 text-emerald-500" />
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                {filteredDocuments.length} Results
+              </span>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+            {filteredDocuments.map((document: AnalysisDocument, index: number) => (
+              <div key={index} className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-3xl blur opacity-0 group-hover:opacity-100 transition-all duration-500" />
+                <div className="relative p-6 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 dark:border-slate-700/50 cursor-pointer transform transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-purple-500/10 to-transparent rounded-full" />
+                  
+                  <div className="relative">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <h5 className="text-lg font-semibold text-slate-800 dark:text-white mb-3 line-clamp-2">
+                          {document.original_metadata.link_text}
+                        </h5>
+                        <div className="flex flex-wrap gap-2 mb-4">
+                          <div className="px-3 py-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-xs font-medium rounded-full flex items-center">
+                            <Building2 className="w-3 h-3 mr-1" />
+                            {document.department}
+                          </div>
+                          <div className="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-medium rounded-full flex items-center">
+                            <Calendar className="w-3 h-3 mr-1" />
+                            {document.original_metadata.circular_date}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
-        {/* Document List */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {filteredDocuments.map((document: AnalysisDocument, index: number) => (
-            <Card key={index} className="cursor-pointer hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-base mb-2">{document.original_metadata.link_text}</CardTitle>
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      <Badge variant="secondary" className="text-xs">
-                        <Building2 className="w-3 h-3 mr-1" />
-                        {document.department}
-                      </Badge>
-                      <Badge variant="outline" className="text-xs">
-                        <Calendar className="w-3 h-3 mr-1" />
-                        {document.original_metadata.circular_date}
-                      </Badge>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 line-clamp-3">
+                      {document.summary}
+                    </p>
+
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="text-center p-3 bg-slate-50/80 dark:bg-slate-800/80 backdrop-blur rounded-xl">
+                          <div className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                            {document.key_clauses.length}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">Clauses</div>
+                        </div>
+                        <div className="text-center p-3 bg-slate-50/80 dark:bg-slate-800/80 backdrop-blur rounded-xl">
+                          <div className="text-lg font-bold text-purple-600 dark:text-purple-400">
+                            {document.actionable_items.length}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">Actions</div>
+                        </div>
+                        <div className="text-center p-3 bg-slate-50/80 dark:bg-slate-800/80 backdrop-blur rounded-xl">
+                          <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                            {document.key_metrics.length}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">Metrics</div>
+                        </div>
+                      </div>
+
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full bg-white/80 dark:bg-slate-800/80 backdrop-blur border-white/30 dark:border-slate-700/50 hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:text-white transition-all duration-300"
+                        onClick={() => setSelectedDocument(document)}
+                      >
+                        <FileText className="w-4 h-4 mr-2" />
+                        View Full Analysis
+                        <Sparkles className="w-4 h-4 ml-2" />
+                      </Button>
                     </div>
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-slate-600 mb-4 line-clamp-3">
-                  {document.summary}
-                </p>
-                
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{document.key_clauses.length} Key Clauses</span>
-                    <span>{document.actionable_items.length} Action Items</span>
-                    <span>{document.key_metrics.length} Metrics</span>
-                  </div>
-                  
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full"
-                    onClick={() => setSelectedDocument(document)}
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    View Full Analysis
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              </div>
+            ))}
+          </div>
 
-        {filteredDocuments.length === 0 && (
-          <Card>
-            <CardContent className="text-center py-12">
-              <Search className="w-12 h-12 mx-auto mb-4 text-slate-400" />
-              <p className="text-slate-600">No documents match your search criteria</p>
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  setSearchQuery("");
-                  setDepartmentFilter("all");
-                }}
-                className="mt-4"
-              >
-                Clear Filters
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+          {filteredDocuments.length === 0 && (
+            <div className="relative p-12 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 dark:border-slate-700/50">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-slate-500/10 to-transparent rounded-full" />
+              <div className="relative text-center">
+                <div className="p-4 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur rounded-2xl inline-block mb-4">
+                  <Search className="w-12 h-12 text-slate-400" />
+                </div>
+                <h5 className="text-xl font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                  No Documents Found
+                </h5>
+                <p className="text-slate-600 dark:text-slate-400 mb-6">
+                  No documents match your current search criteria
+                </p>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setSearchQuery("");
+                    setDepartmentFilter("all");
+                  }}
+                  className="bg-white/80 dark:bg-slate-800/80 backdrop-blur border-white/30 dark:border-slate-700/50 hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:text-white transition-all duration-300"
+                >
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Clear All Filters
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Document Detail Modal */}
