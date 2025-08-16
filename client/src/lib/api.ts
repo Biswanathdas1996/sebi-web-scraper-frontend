@@ -14,7 +14,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:5000
 let isApiAvailable = true;
 const checkApiAvailability = async () => {
   try {
-    await fetch(`${API_BASE_URL}/`, { method: 'HEAD' });
+    await fetch(`${API_BASE_URL}/api/health`, { method: 'HEAD' });
     isApiAvailable = true;
   } catch {
     isApiAvailable = false;
@@ -24,7 +24,7 @@ const checkApiAvailability = async () => {
 export const sebiApi = {
   // Health check
   async getHealth(): Promise<ApiHealth> {
-    const response = await apiRequest("GET", `${API_BASE_URL}/`);
+    const response = await apiRequest("GET", `${API_BASE_URL}/api/health`);
     return response.json();
   },
 
