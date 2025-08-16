@@ -108,8 +108,12 @@ export default function AnalysisResults() {
   // Debug: Log the response structure
   console.log('Raw analysisData:', analysisData);
   
-  const documents = analysisData?.documents || [];
-  const metadata = analysisData?.metadata;
+  const documents = analysisData?.data?.documents || [];
+  const metadata = analysisData?.data?.metadata || {
+    total_files: analysisData?.data?.documents?.length || 0,
+    scrape_timestamp: '',
+    analysis_timestamp: ''
+  };
   
   console.log('Extracted documents:', documents);
   console.log('Documents length:', documents.length);
@@ -205,7 +209,7 @@ export default function AnalysisResults() {
               <div>
                 <h1 className="text-lg font-semibold text-slate-800">SEBI Document Analysis Results</h1>
                 <p className="text-sm text-slate-500">
-                  {metadata?.total_files} documents analyzed • Last updated {new Date(metadata?.analysis_timestamp || '').toLocaleDateString()}
+                  {documents.length} documents analyzed • Analysis Results
                 </p>
               </div>
             </div>
