@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { sebiApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import WorkflowTrigger from "./WorkflowTrigger";
@@ -9,6 +10,8 @@ import QuickActions from "./QuickActions";
 import ScrapingResults from "./ScrapingResults";
 import AnalysisResults from "./AnalysisResults";
 import DocumentModal from "./DocumentModal";
+import { Button } from "@/components/ui/button";
+import { FileText, BookOpen } from "lucide-react";
 import type { DocumentDetail } from "@/types/sebi";
 
 export default function Dashboard() {
@@ -76,7 +79,7 @@ export default function Dashboard() {
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                <i className="fas fa-file-alt text-white"></i>
+                <FileText className="w-5 h-5 text-white" />
               </div>
               <div>
                 <h1 className="text-xl font-semibold text-slate-800">SEBI Document Processing</h1>
@@ -84,7 +87,15 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          <ApiHealth />
+          <div className="flex items-center space-x-4">
+            <Link href="/documentation">
+              <Button variant="outline" size="sm">
+                <BookOpen className="w-4 h-4 mr-2" />
+                Documentation
+              </Button>
+            </Link>
+            <ApiHealth />
+          </div>
         </div>
       </header>
 
