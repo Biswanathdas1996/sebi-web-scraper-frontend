@@ -100,8 +100,8 @@ const sampleAnalysisData = {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Health check endpoint at root
-  app.get("/", (req, res) => {
+  // Health check endpoint
+  app.get("/api/health", (req, res) => {
     res.json({
       message: "SEBI Document Processing API is running",
       version: "1.0.0",

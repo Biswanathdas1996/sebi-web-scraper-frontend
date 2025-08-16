@@ -10,7 +10,7 @@ interface QuickActionsProps {
 
 export default function QuickActions({ onDownloadFile }: QuickActionsProps) {
   const { data: healthData, refetch: refetchHealth } = useQuery({
-    queryKey: ["/"],
+    queryKey: ["/api/health"],
     queryFn: () => sebiApi.getHealth(),
     retry: false,
     refetchInterval: false,
