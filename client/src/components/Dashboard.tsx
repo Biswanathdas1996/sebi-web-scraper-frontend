@@ -209,37 +209,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Intelligence Results Hub */}
-        <div className="space-y-8">
-          <div className="flex items-center justify-between">
-            <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
-              <div className="w-2 h-8 bg-gradient-to-b from-pink-500 to-rose-500 rounded-full mr-4" />
-              Intelligence Results Hub
-            </h3>
-            <div className="flex items-center space-x-3">
-              <div className="flex items-center space-x-2 px-4 py-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur rounded-xl">
-                <BarChart3 className="w-4 h-4 text-purple-500" />
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Analytics Ready</span>
-              </div>
-              <div className="flex items-center space-x-2 px-4 py-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur rounded-xl">
-                <FileText className="w-4 h-4 text-blue-500" />
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Documents Processed</span>
-              </div>
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-1 gap-8">
-            <div className="relative p-8 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 dark:border-slate-700/50 overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-500/10 to-transparent rounded-full" />
-              <ScrapingResults />
-            </div>
-            
-            <div className="relative p-8 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 dark:border-slate-700/50 overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-purple-500/10 to-transparent rounded-full" />
-              <AnalysisResults onViewDocument={handleViewDocument} />
-            </div>
-          </div>
-        </div>
+        
       </div>
 
       {/* Document Modal */}
