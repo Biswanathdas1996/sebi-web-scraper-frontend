@@ -8,13 +8,13 @@ import type {
   TaskList 
 } from "@shared/schema";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:5000";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 // Check if API is available
 let isApiAvailable = true;
 const checkApiAvailability = async () => {
   try {
-    await fetch(`${API_BASE_URL}/api/health`, { method: 'HEAD' });
+    await fetch(`${API_BASE_URL}/`, { method: 'HEAD', headers: { 'Accept': 'application/json' } });
     isApiAvailable = true;
   } catch {
     isApiAvailable = false;
@@ -24,7 +24,7 @@ const checkApiAvailability = async () => {
 export const sebiApi = {
   // Health check
   async getHealth(): Promise<ApiHealth> {
-    const response = await apiRequest("GET", `${API_BASE_URL}/api/health`);
+    const response = await apiRequest("GET", `${API_BASE_URL}/`);
     return response.json();
   },
 
