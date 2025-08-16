@@ -83,7 +83,7 @@ export default function AnalysisResults() {
   const [searchQuery, setSearchQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
 
-  const { data: analysisData, isLoading, refetch } = useQuery<AnalysisResponse>({
+  const { data: analysisData, isLoading, refetch } = useQuery({
     queryKey: ["/api/analysis-results"],
     queryFn: async () => {
       const response = await fetch('http://localhost:8000/api/analysis-results', {
@@ -98,13 +98,22 @@ export default function AnalysisResults() {
       if (!response.ok) {
         throw new Error('Failed to fetch analysis results');
       }
-      return response.json();
+      const data = await response.json();
+      console.log('Analysis API Response:', data);
+      return data;
     },
     retry: false,
   });
 
+  // Debug: Log the response structure
+  console.log('Raw analysisData:', analysisData);
+  
   const documents = analysisData?.documents || [];
   const metadata = analysisData?.metadata;
+  
+  console.log('Extracted documents:', documents);
+  console.log('Documents length:', documents.length);
+  console.log('Extracted metadata:', metadata);
 
   // Get unique departments for filter
   const departments = Array.from(new Set(documents.map((doc: AnalysisDocument) => doc.department))) as string[];
@@ -264,6 +273,24 @@ export default function AnalysisResults() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Debug Information */}
+        <Card className="mb-6 bg-yellow-50 border-yellow-200">
+          <CardContent className="pt-6">
+            <h3 className="font-semibold mb-2 text-yellow-800">Debug Information</h3>
+            <div className="text-sm text-yellow-700 space-y-1">
+              <div><strong>Raw Response Keys:</strong> {analysisData ? Object.keys(analysisData).join(', ') : 'No data'}</div>
+              <div><strong>Documents Array Length:</strong> {documents.length}</div>
+              <div><strong>Filtered Documents Length:</strong> {filteredDocuments.length}</div>
+              <div><strong>Search Query:</strong> "{searchQuery}"</div>
+              <div><strong>Department Filter:</strong> {departmentFilter}</div>
+              <div><strong>Available Departments:</strong> {departments.join(', ')}</div>
+              {documents.length > 0 && (
+                <div><strong>First Document Keys:</strong> {Object.keys(documents[0]).join(', ')}</div>
+              )}
             </div>
           </CardContent>
         </Card>
