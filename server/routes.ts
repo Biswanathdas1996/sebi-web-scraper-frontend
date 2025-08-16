@@ -100,23 +100,14 @@ const sampleAnalysisData = {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Health check endpoint - only respond to JSON requests at root
-  app.get("/", (req, res, next) => {
-    // Check if this is an API request (accepts JSON or has specific headers)
-    const acceptsJson = req.accepts('json') && !req.accepts('html');
-    const isApiRequest = acceptsJson || req.headers['content-type']?.includes('application/json');
-    
-    if (isApiRequest) {
-      res.json({
-        message: "SEBI Document Processing API is running",
-        version: "1.0.0",
-        langsmith_enabled: false,
-        timestamp: new Date().toISOString()
-      });
-    } else {
-      // Let the static file handler serve the React app
-      next();
-    }
+  // Health check endpoint at root
+  app.get("/", (req, res) => {
+    res.json({
+      message: "SEBI Document Processing API is running",
+      version: "1.0.0",
+      langsmith_enabled: false,
+      timestamp: new Date().toISOString()
+    });
   });
 
   // Trigger workflow endpoint

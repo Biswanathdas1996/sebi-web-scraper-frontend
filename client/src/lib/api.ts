@@ -8,13 +8,20 @@ import type {
   TaskList 
 } from "@shared/schema";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+// Use relative URLs when on same origin to avoid host mismatch issues
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 // Check if API is available
 let isApiAvailable = true;
 const checkApiAvailability = async () => {
   try {
-    await fetch(`${API_BASE_URL}/`, { method: 'HEAD', headers: { 'Accept': 'application/json' } });
+    await fetch(`${API_BASE_URL}/`, { 
+      method: 'GET', 
+      headers: { 
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+      } 
+    });
     isApiAvailable = true;
   } catch {
     isApiAvailable = false;

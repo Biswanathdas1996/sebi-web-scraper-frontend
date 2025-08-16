@@ -13,9 +13,16 @@ export async function apiRequest(
   data?: unknown | undefined,
 ): Promise<Response> {
   try {
+    const headers: HeadersInit = {
+      "Accept": "application/json",
+    };
+    if (data) {
+      headers["Content-Type"] = "application/json";
+    }
+    
     const res = await fetch(url, {
       method,
-      headers: data ? { "Content-Type": "application/json" } : {},
+      headers,
       body: data ? JSON.stringify(data) : undefined,
       credentials: "include",
     });
@@ -48,6 +55,9 @@ export const getQueryFn: <T>(options: {
     try {
       const res = await fetch(queryKey.join("/") as string, {
         credentials: "include",
+        headers: {
+          "Accept": "application/json",
+        },
       });
 
       if (unauthorizedBehavior === "returnNull" && res.status === 401) {
