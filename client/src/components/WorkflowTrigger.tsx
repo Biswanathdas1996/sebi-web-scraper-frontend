@@ -42,17 +42,28 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
         ? data.pageNumbers.split(",").map(p => parseInt(p.trim())).filter(p => !isNaN(p) && p > 0)
         : undefined;
 
-      return sebiApi.triggerWorkflow({
+      const payload = {
         page_numbers: pageNumbers,
         download_folder: data.downloadFolder || undefined,
         save_results: data.saveResults,
-      });
+      };
+      
+      console.log('Sending workflow payload:', payload);
+      const result = await sebiApi.triggerWorkflow(payload);
+      console.log('Workflow response:', result);
+      return result;
     },
     onSuccess: (result) => {
+      console.log('Workflow started successfully:', result);
+      toast({
+        title: "Workflow Started",
+        description: `Task ${result.task_id} has been initiated successfully.`,
+      });
       onSuccess(result.task_id);
       form.reset();
     },
     onError: (error) => {
+      console.error('Workflow error:', error);
       toast({
         title: "Workflow Failed",
         description: error.message || "Failed to start workflow. Please try again.",
