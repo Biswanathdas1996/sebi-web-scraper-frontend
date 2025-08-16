@@ -11,7 +11,7 @@ import ScrapingResults from "./ScrapingResults";
 import AnalysisResults from "./AnalysisResults";
 import DocumentModal from "./DocumentModal";
 import { Button } from "@/components/ui/button";
-import { FileText, BookOpen } from "lucide-react";
+import { FileText, BookOpen, BarChart3 } from "lucide-react";
 import type { DocumentDetail } from "@/types/sebi";
 
 export default function Dashboard() {
@@ -88,6 +88,12 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex items-center space-x-4">
+            <Link href="/analysis-results">
+              <Button variant="outline" size="sm">
+                <BarChart3 className="w-4 h-4 mr-2" />
+                Analysis Results
+              </Button>
+            </Link>
             <Link href="/documentation">
               <Button variant="outline" size="sm">
                 <BookOpen className="w-4 h-4 mr-2" />
