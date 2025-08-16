@@ -11,7 +11,7 @@ import ScrapingResults from "./ScrapingResults";
 import AnalysisResults from "./AnalysisResults";
 import DocumentModal from "./DocumentModal";
 import { Button } from "@/components/ui/button";
-import { FileText, BookOpen, BarChart3 } from "lucide-react";
+import { FileText, BookOpen, BarChart3, Cpu, Activity, Sparkles } from "lucide-react";
 import type { DocumentDetail } from "@/types/sebi";
 
 export default function Dashboard() {
@@ -72,40 +72,49 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                <FileText className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-slate-800">SEBI Document Processing</h1>
-                <p className="text-sm text-slate-500">API Dashboard & Workflow Manager</p>
-              </div>
+    <div className="min-h-screen">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-purple-950">
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob" />
+          <div className="absolute top-40 right-10 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-2000" />
+          <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-4000" />
+        </div>
+        
+        <div className="relative max-w-7xl mx-auto px-6 py-12">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-800 dark:text-white mb-2">SEBI Document Processing</h1>
+              <p className="text-slate-600 dark:text-slate-400">AI-Powered Document Analysis & Workflow Management</p>
             </div>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Link href="/analysis-results">
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Analysis Results
-              </Button>
-            </Link>
-            <Link href="/documentation">
-              <Button variant="outline" size="sm">
-                <BookOpen className="w-4 h-4 mr-2" />
-                Documentation
-              </Button>
-            </Link>
             <ApiHealth />
           </div>
         </div>
-      </header>
+      </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Agent Status Card */}
+        <div className="mb-8 p-6 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl shadow-xl text-white">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 bg-white/20 rounded-xl backdrop-blur">
+                <Cpu className="w-8 h-8" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">AI Agent Status</h2>
+                <p className="text-blue-100 flex items-center mt-1">
+                  <Activity className="w-4 h-4 mr-2 animate-pulse" />
+                  Actively monitoring and processing documents
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-6 h-6 animate-pulse" />
+              <span className="text-sm font-medium">Neural Network Active</span>
+            </div>
+          </div>
+        </div>
+
         {/* Workflow Trigger */}
         <WorkflowTrigger onSuccess={handleWorkflowSuccess} />
 

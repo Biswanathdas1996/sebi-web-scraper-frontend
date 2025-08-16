@@ -24,7 +24,8 @@ import {
   BarChart3,
   Users,
   Gavel,
-  Target
+  Target,
+  Sparkles
 } from "lucide-react";
 
 interface AnalysisDocument {
@@ -191,35 +192,40 @@ export default function AnalysisResults() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Link href="/">
-              <Button variant="outline" size="sm">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Dashboard
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <BarChart3 className="w-4 h-4 text-white" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold text-slate-800">SEBI Document Analysis Results</h1>
-                <p className="text-sm text-slate-500">
-                  {documents.length} documents analyzed • Analysis Results
-                </p>
-              </div>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
-          </Button>
+    <div className="min-h-screen">
+      {/* Modern Hero Section */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-purple-50 via-white to-pink-50 dark:from-slate-900 dark:via-slate-800 dark:to-purple-950 mb-8">
+        <div className="absolute inset-0">
+          <div className="absolute top-10 left-10 w-64 h-64 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse" />
+          <div className="absolute top-20 right-20 w-64 h-64 bg-pink-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse animation-delay-2000" />
         </div>
-      </header>
+        
+        <div className="relative max-w-7xl mx-auto px-6 py-12">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-800 dark:text-white mb-2 flex items-center">
+                <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl mr-3">
+                  <BarChart3 className="w-8 h-8 text-white" />
+                </div>
+                Document Analysis Intelligence
+              </h1>
+              <p className="text-slate-600 dark:text-slate-400 flex items-center">
+                <Sparkles className="w-4 h-4 mr-2 text-purple-500 animate-pulse" />
+                {documents.length} documents analyzed • AI-powered insights
+              </p>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => refetch()}
+              className="bg-white/80 backdrop-blur hover:bg-white transition-all"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
+          </div>
+        </div>
+      </div>
 
       <div className="max-w-7xl mx-auto p-6">
         {/* Metadata Overview */}

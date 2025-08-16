@@ -8,33 +8,25 @@ import workflowDiagram from "@assets/generated_images/SEBI_workflow_diagram_prof
 
 export default function Documentation() {
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Navigation Header */}
-      <header className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center space-x-4">
-          <Link href="/">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Dashboard
-            </Button>
-          </Link>
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <FileText className="w-4 h-4 text-white" />
-            </div>
-            <h1 className="text-lg font-semibold text-slate-800">Documentation</h1>
+    <div className="min-h-screen">
+      {/* Modern Hero Section */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:from-slate-900 dark:via-slate-800 dark:to-emerald-950 mb-8">
+        <div className="absolute inset-0">
+          <div className="absolute top-10 left-10 w-64 h-64 bg-emerald-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse" />
+          <div className="absolute top-20 right-20 w-64 h-64 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse animation-delay-2000" />
+        </div>
+        
+        <div className="relative max-w-7xl mx-auto px-6 py-12">
+          <div className="text-center space-y-4">
+            <h1 className="text-4xl font-bold text-slate-800 dark:text-white">SEBI Document Processing System</h1>
+            <p className="text-lg text-slate-600 dark:text-slate-400 max-w-3xl mx-auto">
+              Comprehensive documentation for the SEBI Document Processing API and Multi-Agent Workflow System
+            </p>
           </div>
         </div>
-      </header>
+      </div>
 
       <div className="container mx-auto p-6 space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-4 mt-8">
-          <h1 className="text-4xl font-bold text-slate-800">SEBI Document Processing System</h1>
-          <p className="text-lg text-slate-600 max-w-3xl mx-auto">
-            Comprehensive documentation for the SEBI Document Processing API and Multi-Agent Workflow System
-          </p>
-        </div>
 
       {/* Workflow Architecture */}
       <Card>
