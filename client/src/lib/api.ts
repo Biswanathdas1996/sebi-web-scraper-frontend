@@ -8,15 +8,20 @@ import type {
   TaskList 
 } from "@shared/schema";
 
-// Direct connection to external SEBI API
+// Direct connection to external SEBI API on port 8000
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
+// Log API configuration for debugging
+console.log('SEBI API Base URL:', API_BASE_URL);
 
 // Check if external SEBI API is available
 let isApiAvailable = true;
 const checkApiAvailability = async () => {
   try {
     await fetch(`${API_BASE_URL}/`, { 
-      method: 'GET', 
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit',
       headers: { 
         'Accept': 'application/json',
         'Content-Type': 'application/json'

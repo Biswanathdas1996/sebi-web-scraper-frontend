@@ -24,7 +24,8 @@ export async function apiRequest(
       method,
       headers,
       body: data ? JSON.stringify(data) : undefined,
-      credentials: "include",
+      mode: "cors",
+      credentials: "omit",
     });
 
     await throwIfResNotOk(res);
@@ -54,7 +55,8 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     try {
       const res = await fetch(queryKey.join("/") as string, {
-        credentials: "include",
+        credentials: "omit",
+        mode: "cors",
         headers: {
           "Accept": "application/json",
         },
