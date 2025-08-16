@@ -162,7 +162,7 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
                 <TableRow>
                   <TableHead>Document</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead>Year</TableHead>
+                  <TableHead>Category</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -193,7 +193,11 @@ export default function AnalysisResults({ onViewDocument }: AnalysisResultsProps
                           {doc.document_type}
                         </Badge>
                       </TableCell>
-                      <TableCell>{doc.publication_year}</TableCell>
+                      <TableCell>
+                        <Badge className="bg-slate-100 text-slate-800">
+                          {doc.classification.category.replace(/_/g, " ")}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         <Badge 
                           className={doc.analysis_status === "success" 

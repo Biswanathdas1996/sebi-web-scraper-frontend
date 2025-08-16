@@ -14,9 +14,9 @@ const sampleScrapingData = {
   pages_processed: [1, 2],
   total_links: 50,
   total_downloaded_files: 45,
-  successful_downloads: 43,
-  failed_downloads: 2,
-  download_folder: "sebi_documents",
+  successful_downloads: 45,
+  failed_downloads: 5,
+  download_folder: "test_enhanced_metadata",
   scraping_details: [
     {
       page_number: 1,
@@ -29,13 +29,13 @@ const sampleScrapingData = {
   ],
   files: [
     {
-      filename: "Annual_Report_2023.pdf",
+      filename: "page_1_1_Annual_Report_2023.pdf",
       original_url: "https://www.sebi.gov.in/reports/annual-reports/2023.pdf",
       file_size: 2048576,
       download_status: "success"
     },
     {
-      filename: "Regulatory_Guide_2023.pdf", 
+      filename: "page_1_2_Regulatory_Guide_2023.pdf", 
       original_url: "https://www.sebi.gov.in/guides/regulatory-guide-2023.pdf",
       file_size: 1536000,
       download_status: "success"
@@ -46,7 +46,7 @@ const sampleScrapingData = {
 const sampleAnalysisData = {
   workflow_id: "sebi_workflow_20250815_103000",
   analysis_timestamp: new Date().toISOString(),
-  total_documents: 43,
+  total_documents: 45,
   successfully_analyzed: 41,
   failed_analysis: 2,
   processing_summary: {
@@ -55,14 +55,13 @@ const sampleAnalysisData = {
   },
   documents: [
     {
-      filename: "Annual_Report_2023.pdf",
-      file_path: "sebi_documents/Annual_Report_2023.pdf", 
+      filename: "page_1_1_Annual_Report_2023.pdf",
+      file_path: "test_enhanced_metadata/page_1_1_Annual_Report_2023.pdf", 
       analysis_status: "success",
       processing_time: "0:00:15.123456",
       content_summary: "This document contains SEBI's annual report for 2023, covering regulatory activities, market oversight, and policy changes.",
-      key_topics: ["Market Regulation", "Investor Protection", "Corporate Governance", "Market Development"],
+      key_topics: ["Market Regulation", "Investor Protection", "Corporate Governance"],
       document_type: "Annual Report",
-      publication_year: "2023",
       page_count: 150,
       language: "English",
       classification: {
@@ -78,7 +77,13 @@ const sampleAnalysisData = {
       }
     }
   ],
-  failed_documents: [],
+  failed_documents: [
+    {
+      filename: "corrupted_file.pdf",
+      error: "PDF parsing failed: File appears to be corrupted",
+      error_type: "parsing_error"
+    }
+  ],
   analysis_statistics: {
     document_types: {
       "Annual Report": 12,
@@ -100,7 +105,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({
       message: "SEBI Document Processing API is running",
       version: "1.0.0",
-      langsmith_enabled: true,
+      langsmith_enabled: false,
       timestamp: new Date().toISOString()
     });
   });
@@ -115,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       status: "initiated",
       started_at: new Date().toISOString(),
       page_numbers: page_numbers || [1],
-      download_folder: download_folder || "sebi_documents", 
+      download_folder: download_folder || "test_enhanced_metadata", 
       workflow_id: `sebi_workflow_${Date.now()}`
     };
     
@@ -140,12 +145,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentTask.results = {
           scraping_summary: {
             pages_processed: 2,
-            files_downloaded: 45,
+            files_downloaded: 50,
             links_found: 50
           },
+          processing_summary: {
+            files_processed: 45,
+            total_files: 50
+          },
           analysis_summary: {
-            documents_analyzed: 43,
-            successful_analyses: 41,
+            documents_analyzed: 45,
+            successful_analyses: 43,
             failed_analyses: 2
           }
         };

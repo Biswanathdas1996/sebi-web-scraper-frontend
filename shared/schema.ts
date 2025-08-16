@@ -107,7 +107,6 @@ export const analysisResultsSchema = z.object({
   })),
   failed_documents: z.array(z.object({
     filename: z.string(),
-    file_path: z.string(),
     error: z.string(),
     error_type: z.string(),
   })),
@@ -129,4 +128,21 @@ export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type ApiHealth = z.infer<typeof apiHealthSchema>;
 export type ScrapingMetadata = z.infer<typeof scrapingMetadataSchema>;
 export type AnalysisResults = z.infer<typeof analysisResultsSchema>;
+// Wrapper schemas for API responses
+export const scrapingMetadataResponseSchema = z.object({
+  message: z.string(),
+  file_path: z.string(),
+  timestamp: z.string(),
+  data: scrapingMetadataSchema,
+});
+
+export const analysisResultsResponseSchema = z.object({
+  message: z.string(),
+  file_path: z.string(),
+  timestamp: z.string(),
+  data: analysisResultsSchema,
+});
+
 export type TaskList = z.infer<typeof taskListSchema>;
+export type ScrapingMetadataResponse = z.infer<typeof scrapingMetadataResponseSchema>;
+export type AnalysisResultsResponse = z.infer<typeof analysisResultsResponseSchema>;
