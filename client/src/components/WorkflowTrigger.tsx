@@ -75,7 +75,7 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
           </div>
           <div className="flex items-center space-x-2 text-sm text-slate-500">
             <Info className="w-4 h-4" />
-            <span>Base URL: <code className="bg-slate-100 px-2 py-1 rounded">http://localhost:8000</code></span>
+            <span>Base URL: <code className="bg-slate-100 px-2 py-1 rounded">http://127.0.0.1:5000</code></span>
           </div>
         </div>
       </CardHeader>
