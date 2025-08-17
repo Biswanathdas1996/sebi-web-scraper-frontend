@@ -223,34 +223,7 @@ export default function Layout({ children }: LayoutProps) {
             })}
           </nav>
 
-          {/* Neural Network Animation */}
-          <div className="p-4 border-t border-slate-200 dark:border-slate-700">
-            <div className="relative h-32 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 overflow-hidden">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Network className="w-16 h-16 text-slate-400 dark:text-slate-600 animate-pulse" />
-              </div>
-              {/* Animated connections */}
-              {[...Array(6)].map((_, i) => (
-                <div
-                  key={i}
-                  className="absolute w-1 bg-gradient-to-r from-blue-500 to-purple-500 opacity-50"
-                  style={{
-                    height: '2px',
-                    left: `${20 + i * 12}%`,
-                    top: `${30 + Math.sin(i) * 20}%`,
-                    transform: `rotate(${i * 30}deg)`,
-                    animation: `pulse ${2 + i * 0.5}s infinite`,
-                  }}
-                />
-              ))}
-              <div className="absolute bottom-2 left-4 right-4">
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Neural Processing</p>
-                <div className="mt-1 h-1 bg-slate-300 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full animate-loading" />
-                </div>
-              </div>
-            </div>
-          </div>
+          
 
           {/* Sidebar Footer */}
           <div className="p-4 border-t border-slate-200 dark:border-slate-700 space-y-2">
