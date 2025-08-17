@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { FileText, Workflow, GitBranch, Database, BarChart3, ArrowLeft, Home } from "lucide-react";
-import workflowDiagram from "@assets/generated_images/SEBI_workflow_diagram_professional_1028fda5.png";
+import AnimatedWorkflowDiagram from "@/components/AnimatedWorkflowDiagram";
 
 export default function Documentation() {
   return (
@@ -42,17 +42,8 @@ export default function Documentation() {
             to orchestrate document scraping, processing, and analysis workflows.
           </p>
           
-          {/* Workflow Diagram */}
-          <div className="bg-slate-50 p-6 rounded-lg">
-            <h3 className="text-lg font-semibold mb-4 text-center">Workflow Process Flow</h3>
-            <div className="flex justify-center">
-              <img 
-                src={workflowDiagram} 
-                alt="LangGraph SEBI Document Processing Workflow"
-                className="max-w-full h-auto rounded-lg shadow-lg"
-              />
-            </div>
-          </div>
+          {/* Animated Workflow Diagram */}
+          <AnimatedWorkflowDiagram />
 
           {/* Process Overview */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
