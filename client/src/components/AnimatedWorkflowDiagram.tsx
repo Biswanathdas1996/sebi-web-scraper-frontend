@@ -79,11 +79,7 @@ const AnimatedWorkflowDiagram: React.FC = () => {
     
     // Data outputs
     { from: 'analyzer', to: 'json-results', type: 'data', color: '#94A3B8' },
-    { from: 'finalize', to: 'final-report', type: 'data', color: '#94A3B8' },
-    
-    // Error paths
-    { from: 'files-downloaded', to: 'web-scraper', type: 'error', color: '#EF4444' },
-    { from: 'text-extracted', to: 'doc-processor', type: 'error', color: '#EF4444' }
+    { from: 'finalize', to: 'final-report', type: 'data', color: '#94A3B8' }
   ];
 
   // Animate flow periodically
@@ -265,50 +261,29 @@ const AnimatedWorkflowDiagram: React.FC = () => {
           transition={{ duration: 0.3 }}
         />
         
-        {/* Animated Flow Particles */}
+        {/* Animated Flow Particles - Simplified */}
         {isActive && connection.animated && (
-          <>
-            <motion.circle
-              r={6}
-              fill="url(#flowGradient)"
-              className="drop-shadow-sm"
-              initial={{ offsetDistance: '0%', opacity: 0 }}
-              animate={{ 
-                offsetDistance: '100%', 
-                opacity: [0, 1, 1, 0] 
-              }}
-              transition={{ 
-                duration: 2, 
-                ease: "easeInOut",
-                repeat: Infinity,
-                repeatDelay: 0.5
-              }}
-              style={{
-                offsetPath: `path('${pathData}')`,
-                offsetRotate: 'auto'
-              }}
-            />
-            <motion.circle
-              r={4}
-              fill="#FBBF24"
-              className="drop-shadow-sm"
-              initial={{ offsetDistance: '0%', opacity: 0 }}
-              animate={{ 
-                offsetDistance: '100%', 
-                opacity: [0, 1, 1, 0] 
-              }}
-              transition={{ 
-                duration: 2, 
-                ease: "easeInOut",
-                repeat: Infinity,
-                repeatDelay: 1
-              }}
-              style={{
-                offsetPath: `path('${pathData}')`,
-                offsetRotate: 'auto'
-              }}
-            />
-          </>
+          <motion.circle
+            r={5}
+            fill="#10B981"
+            className="drop-shadow-sm"
+            initial={{ 
+              cx: fromX, 
+              cy: fromY,
+              opacity: 0 
+            }}
+            animate={{ 
+              cx: toX, 
+              cy: toY,
+              opacity: [0, 1, 1, 0]
+            }}
+            transition={{ 
+              duration: 1.5, 
+              ease: "easeInOut",
+              repeat: Infinity,
+              repeatDelay: 1
+            }}
+          />
         )}
       </motion.g>
     );
