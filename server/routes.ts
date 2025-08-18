@@ -231,6 +231,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // SEBI-specific table endpoints
+  app.get("/api/database/sebi-documents", async (req, res) => {
+    try {
+      const sebiDocs = await storage.getAllSebiDocuments();
+      res.json(sebiDocs);
+    } catch (error) {
+      console.error("Error fetching SEBI documents:", error);
+      res.status(500).json({ message: "Failed to fetch SEBI documents" });
+    }
+  });
+
+  app.get("/api/database/sebi-actionable-items", async (req, res) => {
+    try {
+      const sebiItems = await storage.getAllSebiActionableItems();
+      res.json(sebiItems);
+    } catch (error) {
+      console.error("Error fetching SEBI actionable items:", error);
+      res.status(500).json({ message: "Failed to fetch SEBI actionable items" });
+    }
+  });
+
+  app.get("/api/database/sebi-analysis-metadata", async (req, res) => {
+    try {
+      const metadata = await storage.getAllSebiAnalysisMetadata();
+      res.json(metadata);
+    } catch (error) {
+      console.error("Error fetching SEBI analysis metadata:", error);
+      res.status(500).json({ message: "Failed to fetch SEBI analysis metadata" });
+    }
+  });
+
+  app.get("/api/database/sebi-key-clauses", async (req, res) => {
+    try {
+      const clauses = await storage.getAllSebiKeyClauses();
+      res.json(clauses);
+    } catch (error) {
+      console.error("Error fetching SEBI key clauses:", error);
+      res.status(500).json({ message: "Failed to fetch SEBI key clauses" });
+    }
+  });
+
+  app.get("/api/database/sebi-key-metrics", async (req, res) => {
+    try {
+      const metrics = await storage.getAllSebiKeyMetrics();
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching SEBI key metrics:", error);
+      res.status(500).json({ message: "Failed to fetch SEBI key metrics" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

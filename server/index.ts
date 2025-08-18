@@ -39,7 +39,13 @@ app.use((req, res, next) => {
 
 (async () => {
   // Initialize database with default teams
-  await initializeDatabase();
+  try {
+    await initializeDatabase();
+    console.log("✅ Database connected successfully");
+  } catch (error: any) {
+    console.warn("⚠️ Database connection failed, running in fallback mode:", error.message);
+    // Continue without database - the app will use memory storage
+  }
   
   const server = await registerRoutes(app);
 

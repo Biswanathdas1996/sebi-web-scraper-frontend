@@ -59,6 +59,11 @@ export interface IStorage {
     timeline_entries: number;
     actionable_items: number;
     item_assignments: number;
+    sebi_documents: number;
+    sebi_actionable_items: number;
+    sebi_analysis_metadata: number;
+    sebi_key_clauses: number;
+    sebi_key_metrics: number;
   }>;
   getAllTeams(): Promise<Team[]>;
   getAllDocuments(): Promise<Document[]>;
@@ -74,6 +79,13 @@ export interface IStorage {
     actionableItem: { title: string } | null; 
     team: { name: string; color: string | null } | null
   }>>;
+  
+  // SEBI-specific table methods
+  getAllSebiDocuments(): Promise<any[]>;
+  getAllSebiActionableItems(): Promise<any[]>;
+  getAllSebiAnalysisMetadata(): Promise<any[]>;
+  getAllSebiKeyClauses(): Promise<any[]>;
+  getAllSebiKeyMetrics(): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -319,6 +331,11 @@ export class DatabaseStorage implements IStorage {
     timeline_entries: number;
     actionable_items: number;
     item_assignments: number;
+    sebi_documents: number;
+    sebi_actionable_items: number;
+    sebi_analysis_metadata: number;
+    sebi_key_clauses: number;
+    sebi_key_metrics: number;
   }> {
     const [teamsCount] = await db.select({ count: sql<string>`count(*)` }).from(teams);
     const [documentsCount] = await db.select({ count: sql<string>`count(*)` }).from(documents);
@@ -326,6 +343,13 @@ export class DatabaseStorage implements IStorage {
     const [timelineCount] = await db.select({ count: sql<string>`count(*)` }).from(assignmentTimeline);
     const [itemsCount] = await db.select({ count: sql<string>`count(*)` }).from(actionableItems);
     const [itemAssignmentsCount] = await db.select({ count: sql<string>`count(*)` }).from(itemAssignments);
+    
+    // SEBI table counts
+    const [sebiDocsResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_documents`);
+    const [sebiItemsResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_actionable_items`);
+    const [sebiMetadataResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_analysis_metadata`);
+    const [sebiClausesResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_key_clauses`);
+    const [sebiMetricsResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_key_metrics`);
 
     return {
       teams: parseInt(teamsCount.count, 10),
@@ -334,6 +358,11 @@ export class DatabaseStorage implements IStorage {
       timeline_entries: parseInt(timelineCount.count, 10),
       actionable_items: parseInt(itemsCount.count, 10),
       item_assignments: parseInt(itemAssignmentsCount.count, 10),
+      sebi_documents: parseInt(sebiDocsResult.count as string, 10),
+      sebi_actionable_items: parseInt(sebiItemsResult.count as string, 10),
+      sebi_analysis_metadata: parseInt(sebiMetadataResult.count as string, 10),
+      sebi_key_clauses: parseInt(sebiClausesResult.count as string, 10),
+      sebi_key_metrics: parseInt(sebiMetricsResult.count as string, 10),
     };
   }
 
@@ -443,6 +472,32 @@ export class DatabaseStorage implements IStorage {
       .orderBy(itemAssignments.createdAt);
 
     return result;
+  }
+
+  // SEBI-specific table methods
+  async getAllSebiDocuments(): Promise<any[]> {
+    const result = await db.execute(sql`SELECT * FROM sebi_documents ORDER BY created_at`);
+    return result.rows;
+  }
+
+  async getAllSebiActionableItems(): Promise<any[]> {
+    const result = await db.execute(sql`SELECT * FROM sebi_actionable_items ORDER BY created_at`);
+    return result.rows;
+  }
+
+  async getAllSebiAnalysisMetadata(): Promise<any[]> {
+    const result = await db.execute(sql`SELECT * FROM sebi_analysis_metadata ORDER BY created_at`);
+    return result.rows;
+  }
+
+  async getAllSebiKeyClauses(): Promise<any[]> {
+    const result = await db.execute(sql`SELECT * FROM sebi_key_clauses ORDER BY created_at`);
+    return result.rows;
+  }
+
+  async getAllSebiKeyMetrics(): Promise<any[]> {
+    const result = await db.execute(sql`SELECT * FROM sebi_key_metrics ORDER BY created_at`);
+    return result.rows;
   }
 }
 
