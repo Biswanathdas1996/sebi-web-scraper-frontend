@@ -25,7 +25,14 @@ import {
   Users,
   Gavel,
   Target,
-  Sparkles
+  Sparkles,
+  Shield,
+  Settings,
+  DollarSign,
+  CheckCircle,
+  Send,
+  Eye,
+  X
 } from "lucide-react";
 
 interface AnalysisDocument {
@@ -504,10 +511,11 @@ export default function AnalysisResults() {
             
             <div className="p-6">
               <Tabs defaultValue="summary" className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-5">
                   <TabsTrigger value="summary">Summary</TabsTrigger>
                   <TabsTrigger value="clauses">Key Clauses</TabsTrigger>
                   <TabsTrigger value="actions">Actions</TabsTrigger>
+                  <TabsTrigger value="teams">Teams</TabsTrigger>
                   <TabsTrigger value="metrics">Metrics</TabsTrigger>
                 </TabsList>
                 
@@ -636,6 +644,209 @@ export default function AnalysisResults() {
                         </CardContent>
                       </Card>
                     ))}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="teams" className="mt-4">
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold text-slate-800">Team Assignment</h3>
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                        <Users className="w-3 h-3 mr-1" />
+                        Collaborative Workflow
+                      </Badge>
+                    </div>
+                    
+                    {/* Team Assignment Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Legal & Compliance Team */}
+                      <Card className="border-2 border-dashed border-blue-200 hover:border-blue-400 transition-colors">
+                        <CardHeader className="pb-3">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-base flex items-center">
+                              <div className="w-3 h-3 bg-blue-500 rounded-full mr-2" />
+                              Legal & Compliance
+                            </CardTitle>
+                            <Button variant="outline" size="sm" className="text-xs">
+                              Assign
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="space-y-3">
+                            <div className="flex items-center text-sm text-slate-600">
+                              <Shield className="w-4 h-4 mr-2 text-blue-500" />
+                              Regulatory compliance review
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              Perfect for: Key clauses analysis, compliance requirements, penalty assessments
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {selectedDocument.actionable_items.slice(0, 2).map((action, idx) => (
+                                <Badge key={idx} variant="secondary" className="text-xs">
+                                  {action.action_title.substring(0, 20)}...
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      
+                      {/* Risk Management Team */}
+                      <Card className="border-2 border-dashed border-orange-200 hover:border-orange-400 transition-colors">
+                        <CardHeader className="pb-3">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-base flex items-center">
+                              <div className="w-3 h-3 bg-orange-500 rounded-full mr-2" />
+                              Risk Management
+                            </CardTitle>
+                            <Button variant="outline" size="sm" className="text-xs">
+                              Assign
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="space-y-3">
+                            <div className="flex items-center text-sm text-slate-600">
+                              <AlertTriangle className="w-4 h-4 mr-2 text-orange-500" />
+                              Risk assessment & mitigation
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              Perfect for: Impact analysis, consequence evaluation, monitoring mechanisms
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              <Badge variant="secondary" className="text-xs">
+                                High Impact Items
+                              </Badge>
+                              <Badge variant="secondary" className="text-xs">
+                                Risk Monitoring
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      
+                      {/* Operations Team */}
+                      <Card className="border-2 border-dashed border-emerald-200 hover:border-emerald-400 transition-colors">
+                        <CardHeader className="pb-3">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-base flex items-center">
+                              <div className="w-3 h-3 bg-emerald-500 rounded-full mr-2" />
+                              Operations
+                            </CardTitle>
+                            <Button variant="outline" size="sm" className="text-xs">
+                              Assign
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="space-y-3">
+                            <div className="flex items-center text-sm text-slate-600">
+                              <Settings className="w-4 h-4 mr-2 text-emerald-500" />
+                              Implementation & execution
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              Perfect for: System implementations, process updates, documentation management
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              <Badge variant="secondary" className="text-xs">
+                                System Updates
+                              </Badge>
+                              <Badge variant="secondary" className="text-xs">
+                                Process Changes
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      
+                      {/* Finance Team */}
+                      <Card className="border-2 border-dashed border-purple-200 hover:border-purple-400 transition-colors">
+                        <CardHeader className="pb-3">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-base flex items-center">
+                              <div className="w-3 h-3 bg-purple-500 rounded-full mr-2" />
+                              Finance
+                            </CardTitle>
+                            <Button variant="outline" size="sm" className="text-xs">
+                              Assign
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          <div className="space-y-3">
+                            <div className="flex items-center text-sm text-slate-600">
+                              <DollarSign className="w-4 h-4 mr-2 text-purple-500" />
+                              Financial compliance & reporting
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              Perfect for: Deposit requirements, financial metrics, cost implications
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {selectedDocument.key_metrics.slice(0, 2).map((metric, idx) => (
+                                <Badge key={idx} variant="secondary" className="text-xs">
+                                  {metric.metric_type}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+                    
+                    {/* Assignment Summary */}
+                    <Card className="bg-slate-50/50 border-slate-200">
+                      <CardHeader>
+                        <CardTitle className="text-base flex items-center">
+                          <CheckCircle className="w-4 h-4 mr-2 text-emerald-600" />
+                          Assignment Summary
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                            <div>
+                              <strong>Total Actions:</strong> {selectedDocument.actionable_items.length}
+                            </div>
+                            <div>
+                              <strong>Key Clauses:</strong> {selectedDocument.key_clauses.length}
+                            </div>
+                            <div>
+                              <strong>Priority Level:</strong> 
+                              <Badge className="ml-2 bg-orange-100 text-orange-700">High</Badge>
+                            </div>
+                            <div>
+                              <strong>Due Date:</strong> 
+                              <Badge variant="outline" className="ml-2">
+                                <Clock className="w-3 h-3 mr-1" />
+                                Sep 30, 2025
+                              </Badge>
+                            </div>
+                          </div>
+                          
+                          <div className="pt-4 border-t border-slate-200">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-medium text-slate-700">Assignment Progress</span>
+                              <span className="text-sm text-slate-500">0 of 4 teams assigned</span>
+                            </div>
+                            <div className="mt-2 h-2 bg-slate-200 rounded-full overflow-hidden">
+                              <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-500" style={{width: '0%'}} />
+                            </div>
+                          </div>
+                          
+                          <div className="flex gap-2 pt-2">
+                            <Button size="sm" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+                              <Send className="w-3 h-3 mr-1" />
+                              Send Assignments
+                            </Button>
+                            <Button variant="outline" size="sm">
+                              <Calendar className="w-3 h-3 mr-1" />
+                              Schedule Review
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
                 </TabsContent>
                 
