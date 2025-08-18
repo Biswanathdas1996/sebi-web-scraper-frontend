@@ -345,11 +345,11 @@ export class DatabaseStorage implements IStorage {
     const [itemAssignmentsCount] = await db.select({ count: sql<string>`count(*)` }).from(itemAssignments);
     
     // SEBI table counts
-    const [sebiDocsResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_documents`);
-    const [sebiItemsResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_actionable_items`);
-    const [sebiMetadataResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_analysis_metadata`);
-    const [sebiClausesResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_key_clauses`);
-    const [sebiMetricsResult] = await db.execute(sql`SELECT count(*) as count FROM sebi_key_metrics`);
+    const sebiDocsResult = await db.execute(sql`SELECT count(*) as count FROM sebi_documents`);
+    const sebiItemsResult = await db.execute(sql`SELECT count(*) as count FROM sebi_actionable_items`);
+    const sebiMetadataResult = await db.execute(sql`SELECT count(*) as count FROM sebi_analysis_metadata`);
+    const sebiClausesResult = await db.execute(sql`SELECT count(*) as count FROM sebi_key_clauses`);
+    const sebiMetricsResult = await db.execute(sql`SELECT count(*) as count FROM sebi_key_metrics`);
 
     return {
       teams: parseInt(teamsCount.count, 10),
@@ -358,11 +358,11 @@ export class DatabaseStorage implements IStorage {
       timeline_entries: parseInt(timelineCount.count, 10),
       actionable_items: parseInt(itemsCount.count, 10),
       item_assignments: parseInt(itemAssignmentsCount.count, 10),
-      sebi_documents: parseInt(sebiDocsResult.count as string, 10),
-      sebi_actionable_items: parseInt(sebiItemsResult.count as string, 10),
-      sebi_analysis_metadata: parseInt(sebiMetadataResult.count as string, 10),
-      sebi_key_clauses: parseInt(sebiClausesResult.count as string, 10),
-      sebi_key_metrics: parseInt(sebiMetricsResult.count as string, 10),
+      sebi_documents: parseInt((sebiDocsResult.rows[0] as any)?.count || '0', 10),
+      sebi_actionable_items: parseInt((sebiItemsResult.rows[0] as any)?.count || '0', 10),
+      sebi_analysis_metadata: parseInt((sebiMetadataResult.rows[0] as any)?.count || '0', 10),
+      sebi_key_clauses: parseInt((sebiClausesResult.rows[0] as any)?.count || '0', 10),
+      sebi_key_metrics: parseInt((sebiMetricsResult.rows[0] as any)?.count || '0', 10),
     };
   }
 

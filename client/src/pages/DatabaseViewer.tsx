@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Database, FileText, Users, Clock, ListChecks, Target, RefreshCw } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Database, FileText, Users, Clock, ListChecks, Target, RefreshCw, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
 interface DatabaseStats {
@@ -98,33 +100,49 @@ interface ItemAssignmentData {
 
 export default function DatabaseViewer() {
   const [refreshKey, setRefreshKey] = useState(0);
-  
-  const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useQuery<DatabaseStats>({
+  const [activeTab, setActiveTab] = useState("overview");
+
+  // Comprehensive data fetching with proper error handling
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<DatabaseStats>({
     queryKey: ["/api/database/stats", refreshKey],
+    staleTime: 30000, // 30 seconds
+    retry: 2,
   });
 
-  const { data: teams, isLoading: teamsLoading, refetch: refetchTeams } = useQuery<TeamData[]>({
+  const { data: teams, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useQuery<TeamData[]>({
     queryKey: ["/api/database/teams", refreshKey],
+    staleTime: 60000, // 1 minute
+    retry: 2,
   });
 
-  const { data: documents, isLoading: documentsLoading, refetch: refetchDocuments } = useQuery<DocumentData[]>({
+  const { data: documents, isLoading: documentsLoading, error: documentsError, refetch: refetchDocuments } = useQuery<DocumentData[]>({
     queryKey: ["/api/database/documents", refreshKey],
+    staleTime: 60000,
+    retry: 2,
   });
 
-  const { data: assignments, isLoading: assignmentsLoading, refetch: refetchAssignments } = useQuery<AssignmentData[]>({
+  const { data: assignments, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery<AssignmentData[]>({
     queryKey: ["/api/database/assignments", refreshKey],
+    staleTime: 30000,
+    retry: 2,
   });
 
-  const { data: timeline, isLoading: timelineLoading, refetch: refetchTimeline } = useQuery<TimelineData[]>({
+  const { data: timeline, isLoading: timelineLoading, error: timelineError, refetch: refetchTimeline } = useQuery<TimelineData[]>({
     queryKey: ["/api/database/timeline", refreshKey],
+    staleTime: 30000,
+    retry: 2,
   });
 
-  const { data: actionableItems, isLoading: itemsLoading, refetch: refetchItems } = useQuery<ActionableItemData[]>({
+  const { data: actionableItems, isLoading: itemsLoading, error: itemsError, refetch: refetchItems } = useQuery<ActionableItemData[]>({
     queryKey: ["/api/database/actionable-items", refreshKey],
+    staleTime: 60000,
+    retry: 2,
   });
 
-  const { data: itemAssignments, isLoading: itemAssignmentsLoading, refetch: refetchItemAssignments } = useQuery<ItemAssignmentData[]>({
+  const { data: itemAssignments, isLoading: itemAssignmentsLoading, error: itemAssignmentsError, refetch: refetchItemAssignments } = useQuery<ItemAssignmentData[]>({
     queryKey: ["/api/database/item-assignments", refreshKey],
+    staleTime: 30000,
+    retry: 2,
   });
 
   // SEBI tables
@@ -164,9 +182,32 @@ export default function DatabaseViewer() {
     refetchSebiMetrics();
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleString();
+    try {
+      return new Date(dateString).toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return 'Invalid Date';
+    }
+  };
+
+  const formatFileSize = (bytes: number | null | undefined) => {
+    if (!bytes || bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const truncateText = (text: string | null | undefined, maxLength: number = 50) => {
+    if (!text) return 'N/A';
+    return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
   };
 
   const getStatusColor = (status: string) => {
@@ -187,6 +228,87 @@ export default function DatabaseViewer() {
       case 'low': return 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400';
       default: return 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-400';
     }
+  };
+
+  // Reusable components for better UX
+  const ErrorAlert = ({ error }: { error: any }) => (
+    <Alert className="mb-4 border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
+      <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+      <AlertDescription className="text-red-700 dark:text-red-300">
+        Failed to load data: {error?.message || 'Unknown error'}
+      </AlertDescription>
+    </Alert>
+  );
+
+  const LoadingSkeleton = ({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) => (
+    <div className="space-y-2">
+      {[...Array(rows)].map((_, i) => (
+        <div key={i} className="flex space-x-4">
+          {[...Array(cols)].map((_, j) => (
+            <Skeleton key={j} className="h-8 flex-1" />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const EmptyState = ({ message, icon: Icon = Database }: { message: string; icon?: any }) => (
+    <div className="flex flex-col items-center justify-center py-12 text-slate-500 dark:text-slate-400">
+      <Icon className="h-12 w-12 mb-4 opacity-50" />
+      <p className="text-lg font-medium">{message}</p>
+    </div>
+  );
+
+  const DataTable = ({ 
+    data, 
+    loading, 
+    error, 
+    headers, 
+    renderRow, 
+    emptyMessage = "No data found" 
+  }: { 
+    data: any[]; 
+    loading: boolean; 
+    error: any; 
+    headers: string[]; 
+    renderRow: (item: any) => React.ReactNode; 
+    emptyMessage?: string;
+  }) => {
+    if (error) return <ErrorAlert error={error} />;
+    if (loading) return <LoadingSkeleton rows={5} cols={headers.length} />;
+    
+    return (
+      <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <ScrollArea className="h-[600px] w-full">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-slate-50 dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                {headers.map((header, index) => (
+                  <TableHead key={index} className="font-semibold text-slate-900 dark:text-slate-100">
+                    {header}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data && data.length > 0 ? (
+                data.map((item, index) => (
+                  <TableRow key={item.id || index} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    {renderRow(item)}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={headers.length} className="p-8 text-center text-slate-500 dark:text-slate-400">
+                    {emptyMessage}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </ScrollArea>
+      </div>
+    );
   };
 
   return (
@@ -348,257 +470,191 @@ export default function DatabaseViewer() {
 
               {/* Teams Table */}
               <TabsContent value="teams">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Color</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {teamsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(6)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : teams?.map((team) => (
-                        <TableRow key={team.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <div 
-                                className="w-3 h-3 rounded-full" 
-                                style={{ backgroundColor: team.color }}
-                              />
-                              <span className="font-medium">{team.name}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="capitalize">
-                              {team.type.replace('_', ' ')}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{team.description}</TableCell>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {team.color}
-                            </code>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={team.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'}>
-                              {team.isActive ? 'Active' : 'Inactive'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(team.createdAt)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={teams || []}
+                  loading={teamsLoading}
+                  error={teamsError}
+                  headers={['Name', 'Type', 'Description', 'Color', 'Status', 'Created']}
+                  emptyMessage="No teams found"
+                  renderRow={(team) => (
+                    <>
+                      <TableCell className="p-4">
+                        <div className="flex items-center gap-2">
+                          <div 
+                            className="w-3 h-3 rounded-full border border-slate-300 dark:border-slate-600" 
+                            style={{ backgroundColor: team.color }}
+                          />
+                          <span className="font-medium">{team.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge variant="outline" className="capitalize">
+                          {team.type?.replace('_', ' ') || 'N/A'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(team.description, 60)}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {team.color || 'N/A'}
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={team.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'}>
+                          {team.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(team.createdAt)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* Documents Table */}
               <TabsContent value="documents">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Filename</TableHead>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Department</TableHead>
-                        <TableHead>Content Length</TableHead>
-                        <TableHead>Workflow ID</TableHead>
-                        <TableHead>Analysis Date</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {documentsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(7)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : documents?.map((doc) => (
-                        <TableRow key={doc.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-4 w-4 text-slate-500" />
-                              <span className="font-medium max-w-xs truncate">{doc.filename}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{doc.title || 'No title'}</TableCell>
-                          <TableCell>
-                            {doc.department ? (
-                              <Badge variant="outline">{doc.department}</Badge>
-                            ) : (
-                              <span className="text-slate-400">N/A</span>
-                            )}
-                          </TableCell>
-                          <TableCell>{doc.contentLength?.toLocaleString() || 'N/A'}</TableCell>
-                          <TableCell>
-                            {doc.workflowId ? (
-                              <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                                {doc.workflowId.substring(0, 8)}...
-                              </code>
-                            ) : (
-                              <span className="text-slate-400">N/A</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(doc.analysisTimestamp)}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(doc.createdAt)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={documents || []}
+                  loading={documentsLoading}
+                  error={documentsError}
+                  headers={['Filename', 'Title', 'Department', 'Size', 'Workflow ID', 'Analysis Date', 'Created']}
+                  emptyMessage="No documents found"
+                  renderRow={(doc) => (
+                    <>
+                      <TableCell className="p-4">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-slate-500 dark:text-slate-400 flex-shrink-0" />
+                          <span className="font-medium max-w-xs truncate">{doc.filename || 'Unknown'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(doc.title, 40)}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        {doc.department ? (
+                          <Badge variant="outline">{doc.department}</Badge>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">N/A</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {formatFileSize(doc.contentLength)}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        {doc.workflowId ? (
+                          <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                            {doc.workflowId.substring(0, 8)}...
+                          </code>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">N/A</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(doc.analysisTimestamp)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(doc.createdAt)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* Assignments Table */}
               <TabsContent value="assignments">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Document</TableHead>
-                        <TableHead>Team</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Priority</TableHead>
-                        <TableHead>Assigned By</TableHead>
-                        <TableHead>Due Date</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {assignmentsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(7)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : assignments?.map((assignment) => (
-                        <TableRow key={assignment.id}>
-                          <TableCell>
-                            <div className="max-w-xs truncate">
-                              {assignment.document?.filename || assignment.documentId.substring(0, 8) + '...'}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {assignment.team?.color && (
-                                <div 
-                                  className="w-3 h-3 rounded-full" 
-                                  style={{ backgroundColor: assignment.team.color }}
-                                />
-                              )}
-                              <span>{assignment.team?.name || assignment.teamId.substring(0, 8) + '...'}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={getStatusColor(assignment.status)}>
-                              {assignment.status?.replace('_', ' ') || 'unknown'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={getPriorityColor(assignment.priority)}>
-                              {assignment.priority || 'medium'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {assignment.assignedBy || 'System'}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(assignment.dueDate)}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(assignment.createdAt)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={assignments || []}
+                  loading={assignmentsLoading}
+                  error={assignmentsError}
+                  headers={['Document', 'Team', 'Status', 'Priority', 'Assigned By', 'Due Date', 'Created']}
+                  emptyMessage="No assignments found"
+                  renderRow={(assignment) => (
+                    <>
+                      <TableCell className="p-4 max-w-xs">
+                        {assignment.document?.filename ? (
+                          <div className="flex items-center gap-2">
+                            <FileText className="h-4 w-4 text-slate-500 dark:text-slate-400 flex-shrink-0" />
+                            <span className="truncate">{assignment.document.filename}</span>
+                          </div>
+                        ) : (
+                          <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                            {assignment.documentId.substring(0, 8)}...
+                          </code>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <div className="flex items-center gap-2">
+                          {assignment.team?.color && (
+                            <div 
+                              className="w-3 h-3 rounded-full border border-slate-300 dark:border-slate-600" 
+                              style={{ backgroundColor: assignment.team.color }}
+                            />
+                          )}
+                          <span>{assignment.team?.name || (
+                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                              {assignment.teamId.substring(0, 8)}...
+                            </code>
+                          )}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={getStatusColor(assignment.status)}>
+                          {assignment.status?.replace('_', ' ') || 'unknown'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={getPriorityColor(assignment.priority)}>
+                          {assignment.priority || 'medium'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {assignment.assignedBy || 'System'}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(assignment.dueDate)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(assignment.createdAt)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* Timeline Table */}
               <TabsContent value="timeline">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Assignment</TableHead>
-                        <TableHead>Action</TableHead>
-                        <TableHead>Performed By</TableHead>
-                        <TableHead>Reason</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {timelineLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(5)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : timeline && timeline.length > 0 ? timeline.map((entry) => (
-                        <TableRow key={entry.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <TableCell className="p-4">
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
-                              {entry.assignmentId.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell className="p-4">
-                            <Badge variant="outline" className="capitalize">
-                              {entry.action.replace('_', ' ')}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="p-4 text-sm font-medium">
-                            {entry.performedBy || 'System'}
-                          </TableCell>
-                          <TableCell className="p-4 max-w-xs truncate text-sm">
-                            {entry.reason || 'No reason provided'}
-                          </TableCell>
-                          <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(entry.createdAt)}
-                          </TableCell>
-                        </TableRow>
-                      )) : (
-                        <TableRow>
-                          <TableCell colSpan={5} className="p-8 text-center text-slate-500 dark:text-slate-400">
-                            No timeline entries found
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={timeline || []}
+                  loading={timelineLoading}
+                  error={timelineError}
+                  headers={['Assignment ID', 'Action', 'Performed By', 'Reason', 'Created']}
+                  emptyMessage="No timeline entries found"
+                  renderRow={(entry) => (
+                    <>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {entry.assignmentId.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge variant="outline" className="capitalize">
+                          {entry.action?.replace('_', ' ') || 'unknown'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm font-medium">
+                        {entry.performedBy || 'System'}
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(entry.reason, 60)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(entry.createdAt)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* Actionable Items Table */}
