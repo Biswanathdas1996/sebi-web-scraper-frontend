@@ -1,10 +1,165 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertTeamSchema, 
+  insertDocumentSchema, 
+  insertDocumentAssignmentSchema,
+  insertActionableItemSchema 
+} from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // No API routes - frontend calls external SEBI API directly at http://localhost:8000
-  // This server only serves the React application
-  
+  // Team management routes
+  app.get("/api/teams", async (req, res) => {
+    try {
+      const teams = await storage.getTeams();
+      res.json(teams);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+      res.status(500).json({ message: "Failed to fetch teams" });
+    }
+  });
+
+  app.post("/api/teams", async (req, res) => {
+    try {
+      const teamData = insertTeamSchema.parse(req.body);
+      const team = await storage.createTeam(teamData);
+      res.json(team);
+    } catch (error) {
+      console.error("Error creating team:", error);
+      res.status(500).json({ message: "Failed to create team" });
+    }
+  });
+
+  // Document management routes
+  app.post("/api/documents", async (req, res) => {
+    try {
+      const documentData = insertDocumentSchema.parse(req.body);
+      const document = await storage.createDocument(documentData);
+      res.json(document);
+    } catch (error) {
+      console.error("Error creating document:", error);
+      res.status(500).json({ message: "Failed to create document" });
+    }
+  });
+
+  app.get("/api/documents/:id", async (req, res) => {
+    try {
+      const document = await storage.getDocument(req.params.id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+      res.json(document);
+    } catch (error) {
+      console.error("Error fetching document:", error);
+      res.status(500).json({ message: "Failed to fetch document" });
+    }
+  });
+
+  // Assignment management routes
+  app.get("/api/documents/:id/assignments", async (req, res) => {
+    try {
+      const assignments = await storage.getDocumentAssignments(req.params.id);
+      res.json(assignments);
+    } catch (error) {
+      console.error("Error fetching assignments:", error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
+  app.post("/api/assignments", async (req, res) => {
+    try {
+      const assignmentData = insertDocumentAssignmentSchema.parse(req.body);
+      const assignment = await storage.createDocumentAssignment(assignmentData);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error creating assignment:", error);
+      res.status(500).json({ message: "Failed to create assignment" });
+    }
+  });
+
+  app.patch("/api/assignments/:id/status", async (req, res) => {
+    try {
+      const { status, completedBy } = req.body;
+      const assignment = await storage.updateAssignmentStatus(req.params.id, status, completedBy);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error updating assignment status:", error);
+      res.status(500).json({ message: "Failed to update assignment status" });
+    }
+  });
+
+  app.patch("/api/assignments/:id/reassign", async (req, res) => {
+    try {
+      const { newTeamId, reason, performedBy } = req.body;
+      const assignment = await storage.reassignToTeam(req.params.id, newTeamId, reason, performedBy);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error reassigning:", error);
+      res.status(500).json({ message: "Failed to reassign assignment" });
+    }
+  });
+
+  // Timeline routes
+  app.get("/api/assignments/:id/timeline", async (req, res) => {
+    try {
+      const timeline = await storage.getAssignmentTimeline(req.params.id);
+      res.json(timeline);
+    } catch (error) {
+      console.error("Error fetching timeline:", error);
+      res.status(500).json({ message: "Failed to fetch timeline" });
+    }
+  });
+
+  // AI suggestions route
+  app.post("/api/documents/ai-suggestions", async (req, res) => {
+    try {
+      const documentData = req.body;
+      const suggestions = await storage.generateTeamSuggestions(documentData);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error generating AI suggestions:", error);
+      res.status(500).json({ message: "Failed to generate AI suggestions" });
+    }
+  });
+
+  // Actionable items routes
+  app.post("/api/documents/:id/actionable-items", async (req, res) => {
+    try {
+      const items = req.body.map((item: any) => ({
+        ...item,
+        documentId: req.params.id
+      }));
+      const validatedItems = items.map((item: any) => insertActionableItemSchema.parse(item));
+      const createdItems = await storage.createActionableItems(validatedItems);
+      res.json(createdItems);
+    } catch (error) {
+      console.error("Error creating actionable items:", error);
+      res.status(500).json({ message: "Failed to create actionable items" });
+    }
+  });
+
+  app.get("/api/documents/:id/actionable-items", async (req, res) => {
+    try {
+      const items = await storage.getActionableItems(req.params.id);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching actionable items:", error);
+      res.status(500).json({ message: "Failed to fetch actionable items" });
+    }
+  });
+
+  app.post("/api/actionable-items/:id/assign", async (req, res) => {
+    try {
+      const { teamId, assignedBy } = req.body;
+      const assignment = await storage.assignItemToTeam(req.params.id, teamId, assignedBy);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error assigning item to team:", error);
+      res.status(500).json({ message: "Failed to assign item to team" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

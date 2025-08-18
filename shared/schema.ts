@@ -1,4 +1,18 @@
 import { z } from "zod";
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  pgEnum,
+  uuid,
+  boolean,
+  integer,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
 
 // Workflow trigger request schema
 export const triggerWorkflowSchema = z.object({
@@ -146,3 +160,166 @@ export const analysisResultsResponseSchema = z.object({
 export type TaskList = z.infer<typeof taskListSchema>;
 export type ScrapingMetadataResponse = z.infer<typeof scrapingMetadataResponseSchema>;
 export type AnalysisResultsResponse = z.infer<typeof analysisResultsResponseSchema>;
+
+// Database schema for team assignments
+export const teamTypeEnum = pgEnum('team_type', [
+  'legal_compliance',
+  'risk_management', 
+  'operations',
+  'finance',
+  'executive'
+]);
+
+export const assignmentStatusEnum = pgEnum('assignment_status', [
+  'ai_suggested',
+  'assigned',
+  'in_progress',
+  'completed',
+  'reassigned',
+  'cancelled'
+]);
+
+export const priorityLevelEnum = pgEnum('priority_level', [
+  'low',
+  'medium',
+  'high',
+  'critical'
+]);
+
+// Teams table
+export const teams = pgTable("teams", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  type: teamTypeEnum("type").notNull(),
+  description: text("description"),
+  color: varchar("color", { length: 7 }).default('#3B82F6'), // hex color
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Documents table - stores document metadata
+export const documents = pgTable("documents", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  title: varchar("title", { length: 500 }),
+  summary: text("summary"),
+  department: varchar("department", { length: 100 }),
+  contentLength: integer("content_length"),
+  workflowId: varchar("workflow_id", { length: 100 }),
+  analysisTimestamp: timestamp("analysis_timestamp"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Document assignments table
+export const documentAssignments = pgTable("document_assignments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: uuid("document_id").references(() => documents.id).notNull(),
+  teamId: uuid("team_id").references(() => teams.id).notNull(),
+  status: assignmentStatusEnum("status").default('ai_suggested'),
+  priority: priorityLevelEnum("priority").default('medium'),
+  assignedBy: varchar("assigned_by", { length: 100 }), // user who made assignment
+  aiSuggestionReason: text("ai_suggestion_reason"),
+  dueDate: timestamp("due_date"),
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Assignment timeline/history table
+export const assignmentTimeline = pgTable("assignment_timeline", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  assignmentId: uuid("assignment_id").references(() => documentAssignments.id).notNull(),
+  action: varchar("action", { length: 50 }).notNull(), // 'created', 'assigned', 'reassigned', 'completed', etc.
+  fromTeamId: uuid("from_team_id").references(() => teams.id),
+  toTeamId: uuid("to_team_id").references(() => teams.id),
+  performedBy: varchar("performed_by", { length: 100 }),
+  reason: text("reason"),
+  metadata: jsonb("metadata"), // additional context
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_assignment_timeline_assignment").on(table.assignmentId),
+  index("idx_assignment_timeline_created").on(table.createdAt)
+]);
+
+// Actionable items from documents
+export const actionableItems = pgTable("actionable_items", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: uuid("document_id").references(() => documents.id).notNull(),
+  title: varchar("title", { length: 500 }).notNull(),
+  description: text("description"),
+  responsibleParties: text("responsible_parties"),
+  implementationTimeline: varchar("implementation_timeline", { length: 200 }),
+  complianceRequirements: text("compliance_requirements"),
+  documentationNeeded: text("documentation_needed"),
+  monitoringMechanism: text("monitoring_mechanism"),
+  nonComplianceConsequences: text("non_compliance_consequences"),
+  priority: priorityLevelEnum("priority").default('medium'),
+  isCompleted: boolean("is_completed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Item assignments (which team is assigned to specific actionable items)
+export const itemAssignments = pgTable("item_assignments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  actionableItemId: uuid("actionable_item_id").references(() => actionableItems.id).notNull(),
+  teamId: uuid("team_id").references(() => teams.id).notNull(),
+  status: assignmentStatusEnum("status").default('assigned'),
+  assignedBy: varchar("assigned_by", { length: 100 }),
+  dueDate: timestamp("due_date"),
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertTeamSchema = createInsertSchema(teams).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDocumentSchema = createInsertSchema(documents).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDocumentAssignmentSchema = createInsertSchema(documentAssignments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAssignmentTimelineSchema = createInsertSchema(assignmentTimeline).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertActionableItemSchema = createInsertSchema(actionableItems).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertItemAssignmentSchema = createInsertSchema(itemAssignments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Type exports
+export type Team = typeof teams.$inferSelect;
+export type InsertTeam = z.infer<typeof insertTeamSchema>;
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = z.infer<typeof insertDocumentSchema>;
+export type DocumentAssignment = typeof documentAssignments.$inferSelect;
+export type InsertDocumentAssignment = z.infer<typeof insertDocumentAssignmentSchema>;
+export type AssignmentTimeline = typeof assignmentTimeline.$inferSelect;
+export type InsertAssignmentTimeline = z.infer<typeof insertAssignmentTimelineSchema>;
+export type ActionableItem = typeof actionableItems.$inferSelect;
+export type InsertActionableItem = z.infer<typeof insertActionableItemSchema>;
+export type ItemAssignment = typeof itemAssignments.$inferSelect;
+export type InsertItemAssignment = z.infer<typeof insertItemAssignmentSchema>;

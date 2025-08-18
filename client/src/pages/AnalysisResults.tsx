@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { sebiApi } from "@/lib/api";
@@ -9,6 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { TeamAssignmentPanel } from "@/components/TeamAssignmentPanel";
+import { useCreateDocument } from "@/hooks/useTeamAssignments";
 import { 
   ArrowLeft, 
   FileText, 
@@ -90,6 +92,9 @@ export default function AnalysisResults() {
   const [selectedDocument, setSelectedDocument] = useState<AnalysisDocument | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [currentDocumentId, setCurrentDocumentId] = useState<string | null>(null);
+  
+  const createDocument = useCreateDocument();
 
   const { data: analysisData, isLoading, refetch } = useQuery({
     queryKey: ["/api/analysis-results"],
@@ -126,6 +131,34 @@ export default function AnalysisResults() {
   console.log('Extracted documents:', documents);
   console.log('Documents length:', documents.length);
   console.log('Extracted metadata:', metadata);
+
+  // Create documents in the database when a document is selected for team assignment
+  useEffect(() => {
+    if (selectedDocument && !currentDocumentId) {
+      const documentData = {
+        title: selectedDocument.original_metadata.link_text,
+        summary: selectedDocument.summary,
+        department: selectedDocument.department,
+        metadata: {
+          circular_number: selectedDocument.original_metadata.circular_number,
+          circular_date: selectedDocument.original_metadata.circular_date,
+          url: selectedDocument.original_metadata.url,
+          source_url: selectedDocument.original_metadata.source_url,
+          content_length: selectedDocument.content_length,
+          filename: selectedDocument.filename
+        }
+      };
+      
+      createDocument.mutate(documentData, {
+        onSuccess: (data) => {
+          setCurrentDocumentId(data.id);
+        },
+        onError: (error) => {
+          console.error('Failed to create document:', error);
+        }
+      });
+    }
+  }, [selectedDocument, currentDocumentId]);
 
   // Get unique departments for filter
   const departments = Array.from(new Set(documents.map((doc: AnalysisDocument) => doc.department))) as string[];
@@ -648,206 +681,16 @@ export default function AnalysisResults() {
                 </TabsContent>
                 
                 <TabsContent value="teams" className="mt-4">
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold text-slate-800">Team Assignment</h3>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-700">
-                        <Users className="w-3 h-3 mr-1" />
-                        Collaborative Workflow
-                      </Badge>
+                  {currentDocumentId ? (
+                    <TeamAssignmentPanel documentId={currentDocumentId} />
+                  ) : (
+                    <div className="flex items-center justify-center p-8">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                        <p className="text-slate-600">Initializing team assignment...</p>
+                      </div>
                     </div>
-                    
-                    {/* Team Assignment Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Legal & Compliance Team */}
-                      <Card className="border-2 border-dashed border-blue-200 hover:border-blue-400 transition-colors">
-                        <CardHeader className="pb-3">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-base flex items-center">
-                              <div className="w-3 h-3 bg-blue-500 rounded-full mr-2" />
-                              Legal & Compliance
-                            </CardTitle>
-                            <Button variant="outline" size="sm" className="text-xs">
-                              Assign
-                            </Button>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                          <div className="space-y-3">
-                            <div className="flex items-center text-sm text-slate-600">
-                              <Shield className="w-4 h-4 mr-2 text-blue-500" />
-                              Regulatory compliance review
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              Perfect for: Key clauses analysis, compliance requirements, penalty assessments
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              {selectedDocument.actionable_items.slice(0, 2).map((action, idx) => (
-                                <Badge key={idx} variant="secondary" className="text-xs">
-                                  {action.action_title.substring(0, 20)}...
-                                </Badge>
-                              ))}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                      
-                      {/* Risk Management Team */}
-                      <Card className="border-2 border-dashed border-orange-200 hover:border-orange-400 transition-colors">
-                        <CardHeader className="pb-3">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-base flex items-center">
-                              <div className="w-3 h-3 bg-orange-500 rounded-full mr-2" />
-                              Risk Management
-                            </CardTitle>
-                            <Button variant="outline" size="sm" className="text-xs">
-                              Assign
-                            </Button>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                          <div className="space-y-3">
-                            <div className="flex items-center text-sm text-slate-600">
-                              <AlertTriangle className="w-4 h-4 mr-2 text-orange-500" />
-                              Risk assessment & mitigation
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              Perfect for: Impact analysis, consequence evaluation, monitoring mechanisms
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              <Badge variant="secondary" className="text-xs">
-                                High Impact Items
-                              </Badge>
-                              <Badge variant="secondary" className="text-xs">
-                                Risk Monitoring
-                              </Badge>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                      
-                      {/* Operations Team */}
-                      <Card className="border-2 border-dashed border-emerald-200 hover:border-emerald-400 transition-colors">
-                        <CardHeader className="pb-3">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-base flex items-center">
-                              <div className="w-3 h-3 bg-emerald-500 rounded-full mr-2" />
-                              Operations
-                            </CardTitle>
-                            <Button variant="outline" size="sm" className="text-xs">
-                              Assign
-                            </Button>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                          <div className="space-y-3">
-                            <div className="flex items-center text-sm text-slate-600">
-                              <Settings className="w-4 h-4 mr-2 text-emerald-500" />
-                              Implementation & execution
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              Perfect for: System implementations, process updates, documentation management
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              <Badge variant="secondary" className="text-xs">
-                                System Updates
-                              </Badge>
-                              <Badge variant="secondary" className="text-xs">
-                                Process Changes
-                              </Badge>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                      
-                      {/* Finance Team */}
-                      <Card className="border-2 border-dashed border-purple-200 hover:border-purple-400 transition-colors">
-                        <CardHeader className="pb-3">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-base flex items-center">
-                              <div className="w-3 h-3 bg-purple-500 rounded-full mr-2" />
-                              Finance
-                            </CardTitle>
-                            <Button variant="outline" size="sm" className="text-xs">
-                              Assign
-                            </Button>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                          <div className="space-y-3">
-                            <div className="flex items-center text-sm text-slate-600">
-                              <DollarSign className="w-4 h-4 mr-2 text-purple-500" />
-                              Financial compliance & reporting
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              Perfect for: Deposit requirements, financial metrics, cost implications
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              {selectedDocument.key_metrics.slice(0, 2).map((metric, idx) => (
-                                <Badge key={idx} variant="secondary" className="text-xs">
-                                  {metric.metric_type}
-                                </Badge>
-                              ))}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
-                    
-                    {/* Assignment Summary */}
-                    <Card className="bg-slate-50/50 border-slate-200">
-                      <CardHeader>
-                        <CardTitle className="text-base flex items-center">
-                          <CheckCircle className="w-4 h-4 mr-2 text-emerald-600" />
-                          Assignment Summary
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <strong>Total Actions:</strong> {selectedDocument.actionable_items.length}
-                            </div>
-                            <div>
-                              <strong>Key Clauses:</strong> {selectedDocument.key_clauses.length}
-                            </div>
-                            <div>
-                              <strong>Priority Level:</strong> 
-                              <Badge className="ml-2 bg-orange-100 text-orange-700">High</Badge>
-                            </div>
-                            <div>
-                              <strong>Due Date:</strong> 
-                              <Badge variant="outline" className="ml-2">
-                                <Clock className="w-3 h-3 mr-1" />
-                                Sep 30, 2025
-                              </Badge>
-                            </div>
-                          </div>
-                          
-                          <div className="pt-4 border-t border-slate-200">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm font-medium text-slate-700">Assignment Progress</span>
-                              <span className="text-sm text-slate-500">0 of 4 teams assigned</span>
-                            </div>
-                            <div className="mt-2 h-2 bg-slate-200 rounded-full overflow-hidden">
-                              <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-500" style={{width: '0%'}} />
-                            </div>
-                          </div>
-                          
-                          <div className="flex gap-2 pt-2">
-                            <Button size="sm" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
-                              <Send className="w-3 h-3 mr-1" />
-                              Send Assignments
-                            </Button>
-                            <Button variant="outline" size="sm">
-                              <Calendar className="w-3 h-3 mr-1" />
-                              Schedule Review
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
+                  )}
                 </TabsContent>
                 
                 <TabsContent value="metrics" className="mt-4">
