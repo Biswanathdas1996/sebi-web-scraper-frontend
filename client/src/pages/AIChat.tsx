@@ -12,57 +12,85 @@ import type { ChatConversation, ChatMessage } from "@shared/schema";
 
 // Professional Markdown Renderer Component
 const MarkdownRenderer = ({ content }: { content: string }) => {
-  const processTextWithLinks = (text: string) => {
-    let processedText = text;
+  const parseTextWithComponents = (text: string): React.ReactNode[] => {
+    const result: React.ReactNode[] = [];
+    let remaining = text;
+    let keyCounter = 0;
     
-    // First, handle markdown-style links [text](url)
-    processedText = processedText.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, linkText, url) => {
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium underline decoration-blue-500/30 hover:decoration-blue-500/60 transition-colors">
-        ${linkText}
-        <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-        </svg>
-      </a>`;
-    });
-    
-    // Then handle "URL: " prefixed links
-    processedText = processedText.replace(/URL:\s*(https?:\/\/[^\s<]+)/g, (match, url) => {
-      let linkText = "View Document";
-      if (url.includes('sebi.gov.in')) {
-        if (url.includes('circular')) linkText = "SEBI Circular";
-        else if (url.includes('notification')) linkText = "SEBI Notification";
-        else if (url.includes('order')) linkText = "SEBI Order";
-        else if (url.includes('press-release')) linkText = "Press Release";
-        else linkText = "SEBI Document";
+    // Process the text to find and replace URLs
+    while (remaining.length > 0) {
+      // Look for URL: pattern
+      const urlMatch = remaining.match(/URL:\s*(https?:\/\/[^\s]+)/);
+      if (urlMatch && urlMatch.index !== undefined) {
+        // Add text before the URL
+        if (urlMatch.index > 0) {
+          result.push(remaining.slice(0, urlMatch.index));
+        }
+        
+        // Create the link component
+        const url = urlMatch[1];
+        let linkText = "View Document";
+        if (url.includes('sebi.gov.in')) {
+          if (url.includes('circular')) linkText = "SEBI Circular";
+          else if (url.includes('notification')) linkText = "SEBI Notification";
+          else if (url.includes('order')) linkText = "SEBI Order";
+          else if (url.includes('press-release')) linkText = "Press Release";
+          else linkText = "SEBI Document";
+        }
+        
+        result.push(
+          <a
+            key={`url-${keyCounter++}`}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-700/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors font-medium"
+          >
+            <FileText className="w-4 h-4" />
+            {linkText}
+            <ExternalLink className="w-3 h-3 opacity-70" />
+          </a>
+        );
+        
+        // Continue with remaining text
+        remaining = remaining.slice(urlMatch.index + urlMatch[0].length);
+      } else {
+        // Look for markdown links [text](url)
+        const markdownMatch = remaining.match(/\[([^\]]+)\]\(([^)]+)\)/);
+        if (markdownMatch && markdownMatch.index !== undefined) {
+          // Add text before the link
+          if (markdownMatch.index > 0) {
+            result.push(remaining.slice(0, markdownMatch.index));
+          }
+          
+          // Create the markdown link component
+          const linkText = markdownMatch[1];
+          const url = markdownMatch[2];
+          
+          result.push(
+            <a
+              key={`markdown-${keyCounter++}`}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium underline decoration-blue-500/30 hover:decoration-blue-500/60 transition-colors"
+            >
+              {linkText}
+              <ExternalLink className="w-3 h-3 opacity-70" />
+            </a>
+          );
+          
+          // Continue with remaining text
+          remaining = remaining.slice(markdownMatch.index + markdownMatch[0].length);
+        } else {
+          // No more URLs found, add the rest of the text
+          result.push(remaining);
+          break;
+        }
       }
-      
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-700/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors font-medium">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-        </svg>
-        ${linkText}
-        <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-        </svg>
-      </a>`;
-    });
+    }
     
-    // Finally handle any remaining standalone URLs (but not ones already in <a> tags)
-    processedText = processedText.replace(/(?!<a[^>]*>)(https?:\/\/[^\s<]+)(?![^<]*<\/a>)/g, (match, url) => {
-      let linkText = "Open Link";
-      if (url.includes('sebi.gov.in')) {
-        linkText = "SEBI Document";
-      }
-      
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium underline decoration-blue-500/30 hover:decoration-blue-500/60 transition-colors">
-        ${linkText}
-        <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-        </svg>
-      </a>`;
-    });
-    
-    return processedText;
+    return result;
   };
 
   const renderContent = (text: string) => {
@@ -101,12 +129,23 @@ const MarkdownRenderer = ({ content }: { content: string }) => {
       }
       // Bold text (**text**)
       else if (line.match(/\*\*.*?\*\*/)) {
-        const processedLine = processTextWithLinks(
-          line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>')
-        );
+        const textComponents = parseTextWithComponents(line);
+        
         elements.push(
-          <div key={i} className="mb-3 text-gray-700 dark:text-gray-300 leading-relaxed" 
-               dangerouslySetInnerHTML={{ __html: processedLine }} />
+          <div key={i} className="mb-3 text-gray-700 dark:text-gray-300 leading-relaxed">
+            {textComponents.map((component, idx) => {
+              if (typeof component === 'string') {
+                // Process bold text
+                return component.split(/(\*\*.*?\*\*)/).map((part, partIdx) => {
+                  if (part.match(/^\*\*.*\*\*$/)) {
+                    return <strong key={`${idx}-${partIdx}`} className="font-semibold text-gray-800 dark:text-gray-100">{part.slice(2, -2)}</strong>;
+                  }
+                  return part;
+                });
+              }
+              return component;
+            })}
+          </div>
         );
       }
       // List items starting with - or *
@@ -119,11 +158,24 @@ const MarkdownRenderer = ({ content }: { content: string }) => {
             <div className="flex items-center justify-center w-5 h-5 bg-blue-500/20 rounded-full mt-1 flex-shrink-0">
               <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
             </div>
-            <div className="text-gray-700 dark:text-gray-300 leading-relaxed flex-1"
-                 dangerouslySetInnerHTML={{ __html: processTextWithLinks(
-                   listItem.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>')
-                           .replace(/^\*\*(.*?):\*\*/, '<strong class="font-semibold text-blue-700 dark:text-blue-300">$1:</strong>')
-                 ) }} />
+            <div className="text-gray-700 dark:text-gray-300 leading-relaxed flex-1">
+              {parseTextWithComponents(listItem).map((component, idx) => {
+                if (typeof component === 'string') {
+                  // Process bold text and colons
+                  return component.split(/(\*\*.*?\*\*)/).map((part, partIdx) => {
+                    if (part.match(/^\*\*.*\*\*$/)) {
+                      const boldText = part.slice(2, -2);
+                      if (boldText.endsWith(':')) {
+                        return <strong key={`${idx}-${partIdx}`} className="font-semibold text-blue-700 dark:text-blue-300">{boldText}</strong>;
+                      }
+                      return <strong key={`${idx}-${partIdx}`} className="font-semibold text-gray-800 dark:text-gray-100">{boldText}</strong>;
+                    }
+                    return part;
+                  });
+                }
+                return component;
+              })}
+            </div>
           </div>
         );
       }
@@ -138,10 +190,19 @@ const MarkdownRenderer = ({ content }: { content: string }) => {
             <div className="flex items-center justify-center w-6 h-6 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full text-xs font-bold text-blue-700 dark:text-blue-300 flex-shrink-0 mt-1">
               {number}
             </div>
-            <div className="text-gray-700 dark:text-gray-300 leading-relaxed flex-1"
-                 dangerouslySetInnerHTML={{ __html: processTextWithLinks(
-                   listItem.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>')
-                 ) }} />
+            <div className="text-gray-700 dark:text-gray-300 leading-relaxed flex-1">
+              {parseTextWithComponents(listItem).map((component, idx) => {
+                if (typeof component === 'string') {
+                  return component.split(/(\*\*.*?\*\*)/).map((part, partIdx) => {
+                    if (part.match(/^\*\*.*\*\*$/)) {
+                      return <strong key={`${idx}-${partIdx}`} className="font-semibold text-gray-800 dark:text-gray-100">{part.slice(2, -2)}</strong>;
+                    }
+                    return part;
+                  });
+                }
+                return component;
+              })}
+            </div>
           </div>
         );
       }
@@ -154,12 +215,23 @@ const MarkdownRenderer = ({ content }: { content: string }) => {
       }
       // Regular paragraphs
       else if (line.trim()) {
-        const processedLine = processTextWithLinks(
-          line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>')
-        );
+        const textComponents = parseTextWithComponents(line);
+        
         elements.push(
-          <div key={i} className="mb-3 text-gray-700 dark:text-gray-300 leading-relaxed" 
-               dangerouslySetInnerHTML={{ __html: processedLine }} />
+          <div key={i} className="mb-3 text-gray-700 dark:text-gray-300 leading-relaxed">
+            {textComponents.map((component, idx) => {
+              if (typeof component === 'string') {
+                // Process bold text
+                return component.split(/(\*\*.*?\*\*)/).map((part, partIdx) => {
+                  if (part.match(/^\*\*.*\*\*$/)) {
+                    return <strong key={`${idx}-${partIdx}`} className="font-semibold text-gray-800 dark:text-gray-100">{part.slice(2, -2)}</strong>;
+                  }
+                  return part;
+                });
+              }
+              return component;
+            })}
+          </div>
         );
       }
     }
