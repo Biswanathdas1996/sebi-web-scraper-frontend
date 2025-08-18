@@ -20,6 +20,11 @@ import {
   Moon,
   Sun,
   Database,
+  PanelLeftClose,
+  PanelLeftOpen,
+  MessageSquare,
+  Brain,
+  FolderOpen,
 } from "lucide-react";
 
 interface LayoutProps {
@@ -66,6 +71,7 @@ const navItems = [
 
 export default function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [location] = useLocation();
   const [darkMode, setDarkMode] = useState(false);
   const [activeParticles, setActiveParticles] = useState(true);
@@ -144,43 +150,69 @@ export default function Layout({ children }: LayoutProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-screen w-72 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-r border-slate-200 dark:border-slate-700 z-40 transform transition-all duration-300 ease-in-out",
+          "fixed left-0 top-0 h-screen bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-r border-slate-200 dark:border-slate-700 z-40 transform transition-all duration-300 ease-in-out",
           "lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
-          "lg:top-0 top-16"
+          "lg:top-0 top-16",
+          sidebarCollapsed ? "w-20" : "w-72"
         )}
       >
         <div className="flex flex-col h-full">
           {/* Sidebar Header */}
           <div className="hidden lg:flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-700">
-            <div className="flex items-center space-x-3">
+            <div className={cn("flex items-center", sidebarCollapsed ? "justify-center w-full" : "space-x-3")}>
               <div className="relative">
                 <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
                   <Cpu className="w-6 h-6 text-white" />
                 </div>
                 <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full animate-pulse shadow-lg" />
               </div>
-              <div>
-                <h1 className="text-lg font-bold text-slate-800 dark:text-slate-200">SEBI Agent</h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400">AI Document Processor</p>
-              </div>
+              {!sidebarCollapsed && (
+                <div>
+                  <h1 className="text-lg font-bold text-slate-800 dark:text-slate-200">SEBI Agent</h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">AI Document Processor</p>
+                </div>
+              )}
             </div>
+            {!sidebarCollapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSidebarCollapsed(true)}
+                className="hover:bg-slate-100 dark:hover:bg-slate-800 h-8 w-8"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </Button>
+            )}
           </div>
 
           {/* Agent Status */}
-          <div className="mx-4 mt-4 p-3 bg-gradient-to-r from-emerald-50 to-blue-50 dark:from-emerald-950 dark:to-blue-950 rounded-xl border border-emerald-200 dark:border-emerald-800">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
+          <div className={cn(
+            "mx-4 mt-4 p-3 bg-gradient-to-r from-emerald-50 to-blue-50 dark:from-emerald-950 dark:to-blue-950 rounded-xl border border-emerald-200 dark:border-emerald-800",
+            sidebarCollapsed && "mx-2"
+          )}>
+            <div className={cn(
+              "flex items-center",
+              sidebarCollapsed ? "justify-center" : "justify-between"
+            )}>
+              <div className={cn(
+                "flex items-center",
+                sidebarCollapsed ? "justify-center" : "space-x-2"
+              )}>
                 <div className="relative">
                   <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <div className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
                 </div>
-                <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Agent Active</span>
+                {!sidebarCollapsed && (
+                  <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Agent Active</span>
+                )}
               </div>
-              <div className="flex items-center space-x-1">
-                <Zap className="w-3 h-3 text-yellow-500 animate-pulse" />
-                <span className="text-xs text-slate-600 dark:text-slate-400">Processing</span>
-              </div>
+              {!sidebarCollapsed && (
+                <div className="flex items-center space-x-1">
+                  <Zap className="w-3 h-3 text-yellow-500 animate-pulse" />
+                  <span className="text-xs text-slate-600 dark:text-slate-400">Processing</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -194,7 +226,8 @@ export default function Layout({ children }: LayoutProps) {
                 <Link key={item.href} href={item.href}>
                   <div
                     className={cn(
-                      "group relative flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200",
+                      "group relative flex items-center rounded-xl transition-all duration-200",
+                      sidebarCollapsed ? "justify-center px-2 py-3" : "space-x-3 px-4 py-3",
                       isActive
                         ? "bg-gradient-to-r " + item.color + " text-white shadow-lg scale-[1.02]"
                         : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
@@ -214,22 +247,24 @@ export default function Layout({ children }: LayoutProps) {
                       <Icon className="w-5 h-5" />
                     </div>
                     
-                    <div className="relative z-10 flex-1">
-                      <p className={cn(
-                        "font-medium text-sm",
-                        isActive ? "text-white" : "text-slate-700 dark:text-slate-300"
-                      )}>
-                        {item.label}
-                      </p>
-                      <p className={cn(
-                        "text-xs",
-                        isActive ? "text-white/80" : "text-slate-500 dark:text-slate-500"
-                      )}>
-                        {item.description}
-                      </p>
-                    </div>
+                    {!sidebarCollapsed && (
+                      <div className="relative z-10 flex-1">
+                        <p className={cn(
+                          "font-medium text-sm",
+                          isActive ? "text-white" : "text-slate-700 dark:text-slate-300"
+                        )}>
+                          {item.label}
+                        </p>
+                        <p className={cn(
+                          "text-xs",
+                          isActive ? "text-white/80" : "text-slate-500 dark:text-slate-500"
+                        )}>
+                          {item.description}
+                        </p>
+                      </div>
+                    )}
                     
-                    {isActive && (
+                    {isActive && !sidebarCollapsed && (
                       <ChevronRight className="w-4 h-4 text-white/80 animate-pulse" />
                     )}
                   </div>
@@ -241,22 +276,41 @@ export default function Layout({ children }: LayoutProps) {
           
 
           {/* Sidebar Footer */}
-          <div className="p-4 border-t border-slate-200 dark:border-slate-700 space-y-2">
+          <div className={cn(
+            "p-4 border-t border-slate-200 dark:border-slate-700 space-y-2",
+            sidebarCollapsed && "p-2"
+          )}>
+            {sidebarCollapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSidebarCollapsed(false)}
+                className="w-full h-10 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+              >
+                <PanelLeftOpen className="w-4 h-4" />
+              </Button>
+            )}
             <Button
               variant="ghost"
-              size="sm"
-              className="w-full justify-start text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              size={sidebarCollapsed ? "icon" : "sm"}
+              className={cn(
+                "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200",
+                sidebarCollapsed ? "w-full" : "w-full justify-start"
+              )}
             >
-              <Settings className="w-4 h-4 mr-2" />
-              Settings
+              <Settings className="w-4 h-4" />
+              {!sidebarCollapsed && <span className="ml-2">Settings</span>}
             </Button>
             <Button
               variant="ghost"
-              size="sm"
-              className="w-full justify-start text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              size={sidebarCollapsed ? "icon" : "sm"}
+              className={cn(
+                "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200",
+                sidebarCollapsed ? "w-full" : "w-full justify-start"
+              )}
             >
-              <HelpCircle className="w-4 h-4 mr-2" />
-              Help & Support
+              <HelpCircle className="w-4 h-4" />
+              {!sidebarCollapsed && <span className="ml-2">Help & Support</span>}
             </Button>
           </div>
         </div>
@@ -274,7 +328,7 @@ export default function Layout({ children }: LayoutProps) {
       <main
         className={cn(
           "relative z-10 transition-all duration-300",
-          "lg:ml-72",
+          sidebarCollapsed ? "lg:ml-20" : "lg:ml-72",
           "pt-16 lg:pt-0"
         )}
       >
