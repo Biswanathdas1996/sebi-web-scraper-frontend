@@ -19,7 +19,7 @@ import {
   type InsertItemAssignment,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Team management
@@ -50,6 +50,30 @@ export interface IStorage {
   
   // AI suggestions
   generateTeamSuggestions(documentData: any): Promise<Array<{ teamType: string; reason: string; confidence: number }>>;
+  
+  // Database viewer methods
+  getDatabaseStats(): Promise<{
+    teams: number;
+    documents: number;
+    assignments: number;
+    timeline_entries: number;
+    actionable_items: number;
+    item_assignments: number;
+  }>;
+  getAllTeams(): Promise<Team[]>;
+  getAllDocuments(): Promise<Document[]>;
+  getAllAssignments(): Promise<Array<DocumentAssignment & { 
+    document: { filename: string; title: string | null } | null; 
+    team: { name: string; color: string | null } | null 
+  }>>;
+  getAllTimeline(): Promise<AssignmentTimeline[]>;
+  getAllActionableItems(): Promise<Array<ActionableItem & { 
+    document: { filename: string } | null
+  }>>;
+  getAllItemAssignments(): Promise<Array<ItemAssignment & { 
+    actionableItem: { title: string } | null; 
+    team: { name: string; color: string | null } | null
+  }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -285,6 +309,140 @@ export class DatabaseStorage implements IStorage {
     }
 
     return suggestions.sort((a, b) => b.confidence - a.confidence);
+  }
+
+  // Database viewer methods
+  async getDatabaseStats(): Promise<{
+    teams: number;
+    documents: number;
+    assignments: number;
+    timeline_entries: number;
+    actionable_items: number;
+    item_assignments: number;
+  }> {
+    const [teamsCount] = await db.select({ count: sql<number>`count(*)` }).from(teams);
+    const [documentsCount] = await db.select({ count: sql<number>`count(*)` }).from(documents);
+    const [assignmentsCount] = await db.select({ count: sql<number>`count(*)` }).from(documentAssignments);
+    const [timelineCount] = await db.select({ count: sql<number>`count(*)` }).from(assignmentTimeline);
+    const [itemsCount] = await db.select({ count: sql<number>`count(*)` }).from(actionableItems);
+    const [itemAssignmentsCount] = await db.select({ count: sql<number>`count(*)` }).from(itemAssignments);
+
+    return {
+      teams: teamsCount.count,
+      documents: documentsCount.count,
+      assignments: assignmentsCount.count,
+      timeline_entries: timelineCount.count,
+      actionable_items: itemsCount.count,
+      item_assignments: itemAssignmentsCount.count,
+    };
+  }
+
+  async getAllTeams(): Promise<Team[]> {
+    return await db.select().from(teams).orderBy(teams.createdAt);
+  }
+
+  async getAllDocuments(): Promise<Document[]> {
+    return await db.select().from(documents).orderBy(documents.createdAt);
+  }
+
+  async getAllAssignments(): Promise<Array<DocumentAssignment & { 
+    document: { filename: string; title: string | null } | null; 
+    team: { name: string; color: string | null } | null 
+  }>> {
+    const result = await db
+      .select({
+        id: documentAssignments.id,
+        documentId: documentAssignments.documentId,
+        teamId: documentAssignments.teamId,
+        status: documentAssignments.status,
+        priority: documentAssignments.priority,
+        assignedBy: documentAssignments.assignedBy,
+        aiSuggestionReason: documentAssignments.aiSuggestionReason,
+        dueDate: documentAssignments.dueDate,
+        completedAt: documentAssignments.completedAt,
+        notes: documentAssignments.notes,
+        createdAt: documentAssignments.createdAt,
+        updatedAt: documentAssignments.updatedAt,
+        document: {
+          filename: documents.filename,
+          title: documents.title,
+        },
+        team: {
+          name: teams.name,
+          color: teams.color,
+        },
+      })
+      .from(documentAssignments)
+      .leftJoin(documents, eq(documentAssignments.documentId, documents.id))
+      .leftJoin(teams, eq(documentAssignments.teamId, teams.id))
+      .orderBy(documentAssignments.createdAt);
+
+    return result;
+  }
+
+  async getAllTimeline(): Promise<AssignmentTimeline[]> {
+    return await db.select().from(assignmentTimeline).orderBy(assignmentTimeline.createdAt);
+  }
+
+  async getAllActionableItems(): Promise<Array<ActionableItem & { 
+    document: { filename: string } | null
+  }>> {
+    const result = await db
+      .select({
+        id: actionableItems.id,
+        documentId: actionableItems.documentId,
+        title: actionableItems.title,
+        description: actionableItems.description,
+        responsibleParties: actionableItems.responsibleParties,
+        implementationTimeline: actionableItems.implementationTimeline,
+        complianceRequirements: actionableItems.complianceRequirements,
+        documentationNeeded: actionableItems.documentationNeeded,
+        monitoringMechanism: actionableItems.monitoringMechanism,
+        nonComplianceConsequences: actionableItems.nonComplianceConsequences,
+        priority: actionableItems.priority,
+        isCompleted: actionableItems.isCompleted,
+        createdAt: actionableItems.createdAt,
+        document: {
+          filename: documents.filename,
+        },
+      })
+      .from(actionableItems)
+      .leftJoin(documents, eq(actionableItems.documentId, documents.id))
+      .orderBy(actionableItems.createdAt);
+
+    return result;
+  }
+
+  async getAllItemAssignments(): Promise<Array<ItemAssignment & { 
+    actionableItem: { title: string } | null; 
+    team: { name: string; color: string | null } | null
+  }>> {
+    const result = await db
+      .select({
+        id: itemAssignments.id,
+        actionableItemId: itemAssignments.actionableItemId,
+        teamId: itemAssignments.teamId,
+        status: itemAssignments.status,
+        assignedBy: itemAssignments.assignedBy,
+        dueDate: itemAssignments.dueDate,
+        completedAt: itemAssignments.completedAt,
+        notes: itemAssignments.notes,
+        createdAt: itemAssignments.createdAt,
+        updatedAt: itemAssignments.updatedAt,
+        actionableItem: {
+          title: actionableItems.title,
+        },
+        team: {
+          name: teams.name,
+          color: teams.color,
+        },
+      })
+      .from(itemAssignments)
+      .leftJoin(actionableItems, eq(itemAssignments.actionableItemId, actionableItems.id))
+      .leftJoin(teams, eq(itemAssignments.teamId, teams.id))
+      .orderBy(itemAssignments.createdAt);
+
+    return result;
   }
 }
 

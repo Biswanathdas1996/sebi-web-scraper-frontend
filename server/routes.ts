@@ -160,6 +160,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Database viewer routes
+  app.get("/api/database/stats", async (req, res) => {
+    try {
+      const stats = await storage.getDatabaseStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching database stats:", error);
+      res.status(500).json({ message: "Failed to fetch database stats" });
+    }
+  });
+
+  app.get("/api/database/teams", async (req, res) => {
+    try {
+      const teams = await storage.getAllTeams();
+      res.json(teams);
+    } catch (error) {
+      console.error("Error fetching all teams:", error);
+      res.status(500).json({ message: "Failed to fetch teams" });
+    }
+  });
+
+  app.get("/api/database/documents", async (req, res) => {
+    try {
+      const documents = await storage.getAllDocuments();
+      res.json(documents);
+    } catch (error) {
+      console.error("Error fetching all documents:", error);
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
+  app.get("/api/database/assignments", async (req, res) => {
+    try {
+      const assignments = await storage.getAllAssignments();
+      res.json(assignments);
+    } catch (error) {
+      console.error("Error fetching all assignments:", error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
+  app.get("/api/database/timeline", async (req, res) => {
+    try {
+      const timeline = await storage.getAllTimeline();
+      res.json(timeline);
+    } catch (error) {
+      console.error("Error fetching all timeline:", error);
+      res.status(500).json({ message: "Failed to fetch timeline" });
+    }
+  });
+
+  app.get("/api/database/actionable-items", async (req, res) => {
+    try {
+      const items = await storage.getAllActionableItems();
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching all actionable items:", error);
+      res.status(500).json({ message: "Failed to fetch actionable items" });
+    }
+  });
+
+  app.get("/api/database/item-assignments", async (req, res) => {
+    try {
+      const assignments = await storage.getAllItemAssignments();
+      res.json(assignments);
+    } catch (error) {
+      console.error("Error fetching all item assignments:", error);
+      res.status(500).json({ message: "Failed to fetch item assignments" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

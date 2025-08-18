@@ -19,6 +19,7 @@ import {
   HelpCircle,
   Moon,
   Sun,
+  Database,
 } from "lucide-react";
 
 interface LayoutProps {
@@ -39,6 +40,13 @@ const navItems = [
     href: "/analysis-results",
     color: "from-purple-500 to-pink-500",
     description: "Document Intelligence"
+  },
+  {
+    icon: Database,
+    label: "Database Viewer",
+    href: "/database",
+    color: "from-orange-500 to-red-500",
+    description: "Data Management"
   },
   {
     icon: BookOpen,

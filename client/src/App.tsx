@@ -7,6 +7,7 @@ import Layout from "@/components/Layout";
 import Home from "@/pages/home";
 import Documentation from "@/pages/Documentation";
 import AnalysisResults from "@/pages/AnalysisResults";
+import DatabaseViewer from "@/pages/DatabaseViewer";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/documentation" component={Documentation} />
         <Route path="/analysis-results" component={AnalysisResults} />
+        <Route path="/database" component={DatabaseViewer} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
