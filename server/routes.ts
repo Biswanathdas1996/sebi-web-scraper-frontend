@@ -343,6 +343,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/chat/conversations/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { title } = req.body;
+      const updatedConversation = await storage.updateChatConversation(id, { title });
+      res.json(updatedConversation);
+    } catch (error) {
+      console.error("Error updating conversation:", error);
+      res.status(500).json({ message: "Failed to update conversation" });
+    }
+  });
+
   app.delete("/api/chat/conversations/:id", async (req, res) => {
     try {
       const { id } = req.params;

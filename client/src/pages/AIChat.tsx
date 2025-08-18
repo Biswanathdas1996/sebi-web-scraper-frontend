@@ -288,6 +288,20 @@ export default function AIChat() {
     refetchOnReconnect: false, // Don't refetch on network reconnect
   });
 
+  // Helper function to get preview text from first user message in a conversation
+  const getConversationPreview = (conversation: ChatConversation): string => {
+    // Check if title looks like a default timestamp format
+    const defaultTitlePattern = /^Chat \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2}:\d{2}/;
+    
+    if (conversation.title && !defaultTitlePattern.test(conversation.title)) {
+      // Title has been customized, use first 50 characters as preview
+      return conversation.title.length > 50 
+        ? conversation.title.substring(0, 47) + "..."
+        : conversation.title;
+    }
+    return "New conversation";
+  };
+
   // Create new conversation
   const createConversationMutation = useMutation({
     mutationFn: async (title: string) => {
@@ -361,12 +375,39 @@ export default function AIChat() {
         };
       }
     },
-    onSuccess: () => {
+    onSuccess: (_, { query }) => {
       // Only invalidate messages for the current conversation to avoid unnecessary refetches
       queryClient.invalidateQueries({ 
         queryKey: ["/api/chat/conversations", selectedConversationId, "messages"],
         exact: true 
       });
+      
+      // Update the conversation title if it's the first message
+      const conversations = queryClient.getQueryData(["/api/chat/conversations"]) as ChatConversation[] || [];
+      const currentConversation = conversations.find(c => c.id === selectedConversationId);
+      
+      if (currentConversation) {
+        const defaultTitlePattern = /^Chat \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2}:\d{2}/;
+        if (defaultTitlePattern.test(currentConversation.title)) {
+          // This is the first message, update the conversation title with user input preview
+          const previewTitle = query.length > 50 ? query.substring(0, 47) + "..." : query;
+          
+          // Update the conversation in the cache
+          queryClient.setQueryData(["/api/chat/conversations"], (old: ChatConversation[] = []) => {
+            return old.map(conv => 
+              conv.id === selectedConversationId 
+                ? { ...conv, title: previewTitle }
+                : conv
+            );
+          });
+          
+          // Also update the server
+          apiRequest("PATCH", `/api/chat/conversations/${selectedConversationId}`, {
+            title: previewTitle
+          }).catch(console.error);
+        }
+      }
+      
       setNewMessage("");
     },
   });
@@ -465,7 +506,7 @@ export default function AIChat() {
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
                         <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-100 truncate">
-                          {conversation.title}
+                          {getConversationPreview(conversation)}
                         </h4>
                         <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 font-medium">
                           {formatTimestamp(conversation.updatedAt?.toString() || null)}
