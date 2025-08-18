@@ -142,8 +142,8 @@ export default function AIChat() {
   return (
     <div className="h-screen flex bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/20 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       {/* Sidebar - Conversations */}
-      <div className="w-80 border-r border-white/20 dark:border-gray-800/50 bg-white/40 dark:bg-gray-900/40 backdrop-blur-sm">
-        <div className="p-4 border-b border-white/20 dark:border-gray-800/50">
+      <div className="w-80 border-r border-white/10 dark:border-gray-700/30 bg-white/20 dark:bg-gray-900/80 backdrop-blur-xl shadow-2xl">
+        <div className="p-4 border-b border-white/10 dark:border-gray-700/40 bg-gradient-to-r from-white/5 to-white/10 dark:from-gray-800/50 dark:to-gray-900/50">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
               <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
@@ -154,7 +154,7 @@ export default function AIChat() {
               disabled={createConversationMutation.isPending}
               size="sm"
               variant="outline"
-              className="bg-white/50 dark:bg-gray-800/50 border-white/20 dark:border-gray-700/50 hover:bg-white/70 dark:hover:bg-gray-800/70"
+              className="bg-white/30 dark:bg-gray-800/60 border-white/20 dark:border-gray-600/50 hover:bg-white/50 dark:hover:bg-gray-700/70 shadow-lg"
             >
               {createConversationMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -172,9 +172,12 @@ export default function AIChat() {
                 <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
               </div>
             ) : conversations.length === 0 ? (
-              <div className="text-center p-8 text-gray-500 dark:text-gray-400">
-                <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">No conversations yet</p>
+              <div className="text-center p-8 text-gray-600 dark:text-gray-300">
+                <div className="h-12 w-12 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
+                  <MessageSquare className="h-6 w-6 text-blue-600 dark:text-blue-400 opacity-60" />
+                </div>
+                <p className="text-sm font-medium">No conversations yet</p>
+                <p className="text-xs mt-2 opacity-75">Create your first chat to get started</p>
               </div>
             ) : (
               conversations.map((conversation) => (
@@ -182,18 +185,18 @@ export default function AIChat() {
                   key={conversation.id}
                   className={`cursor-pointer transition-all duration-200 ${
                     selectedConversationId === conversation.id
-                      ? "bg-blue-500/20 dark:bg-blue-500/20 border-blue-500/30 dark:border-blue-400/30 shadow-lg"
-                      : "bg-white/30 dark:bg-gray-800/30 border-white/20 dark:border-gray-700/50 hover:bg-white/50 dark:hover:bg-gray-800/50"
+                      ? "bg-blue-500/25 dark:bg-blue-500/30 border-blue-500/40 dark:border-blue-400/40 shadow-xl ring-1 ring-blue-500/20 dark:ring-blue-400/20"
+                      : "bg-white/20 dark:bg-gray-800/60 border-white/15 dark:border-gray-600/40 hover:bg-white/40 dark:hover:bg-gray-700/70 hover:shadow-lg"
                   } backdrop-blur-sm`}
                   onClick={() => setSelectedConversationId(conversation.id)}
                 >
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-sm text-gray-800 dark:text-gray-200 truncate">
+                        <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-100 truncate">
                           {conversation.title}
                         </h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 font-medium">
                           {formatTimestamp(conversation.updatedAt?.toString() || null)}
                         </p>
                       </div>
@@ -205,7 +208,7 @@ export default function AIChat() {
                           deleteConversationMutation.mutate(conversation.id);
                         }}
                         disabled={deleteConversationMutation.isPending}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 hover:bg-red-500/20 hover:text-red-600 dark:hover:text-red-400"
+                        className="opacity-0 group-hover:opacity-100 transition-all duration-200 h-8 w-8 p-0 hover:bg-red-500/30 hover:text-red-600 dark:hover:text-red-400 hover:scale-110"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
