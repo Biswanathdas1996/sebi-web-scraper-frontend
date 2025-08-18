@@ -6,9 +6,115 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Send, MessageSquare, Plus, Trash2, Bot, User } from "lucide-react";
+import { Loader2, Send, MessageSquare, Plus, Trash2, Bot, User, CheckCircle, AlertTriangle, FileText, Target, Clock, Users } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatConversation, ChatMessage } from "@shared/schema";
+
+// Professional Markdown Renderer Component
+const MarkdownRenderer = ({ content }: { content: string }) => {
+  const renderContent = (text: string) => {
+    const lines = text.split('\n');
+    const elements: React.ReactNode[] = [];
+    
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      // Main Headers (## with emoji)
+      if (line.match(/^##\s*[🎯📊📈🔍⚠️🎯💼📋]\s*.+/)) {
+        const headerText = line.replace(/^##\s*[🎯📊📈🔍⚠️🎯💼📋]\s*/, '');
+        const emoji = line.match(/[🎯📊📈🔍⚠️💼📋]/)?.[0] || '📋';
+        elements.push(
+          <div key={i} className="flex items-center gap-3 mb-6 mt-8 first:mt-0">
+            <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-xl">
+              <span className="text-xl">{emoji}</span>
+            </div>
+            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 border-b-2 border-blue-500/30 pb-1">
+              {headerText}
+            </h2>
+          </div>
+        );
+      }
+      // Sub-headers (###)
+      else if (line.match(/^###\s*.+/)) {
+        const headerText = line.replace(/^###\s*/, '');
+        elements.push(
+          <div key={i} className="flex items-center gap-2 mb-4 mt-6">
+            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">
+              {headerText}
+            </h3>
+          </div>
+        );
+      }
+      // Bold text (**text**)
+      else if (line.match(/\*\*.*?\*\*/)) {
+        const processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>');
+        elements.push(
+          <p key={i} className="mb-3 text-gray-700 dark:text-gray-300 leading-relaxed" 
+             dangerouslySetInnerHTML={{ __html: processedLine }} />
+        );
+      }
+      // List items starting with - or *
+      else if (line.match(/^[\s]*[-*]\s+/)) {
+        const listItem = line.replace(/^[\s]*[-*]\s+/, '');
+        const indent = (line.match(/^[\s]*/)?.[0]?.length || 0) / 2;
+        
+        elements.push(
+          <div key={i} className={`flex items-start gap-3 mb-2 ${indent > 0 ? 'ml-6' : ''}`}>
+            <div className="flex items-center justify-center w-5 h-5 bg-blue-500/20 rounded-full mt-1 flex-shrink-0">
+              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+            </div>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed flex-1">
+              {listItem.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>')
+                      .replace(/^\*\*(.*?):\*\*/, '<strong class="font-semibold text-blue-700 dark:text-blue-300">$1:</strong>')}
+            </p>
+          </div>
+        );
+      }
+      // Numbered lists
+      else if (line.match(/^[\s]*\d+\.\s+/)) {
+        const listItem = line.replace(/^[\s]*\d+\.\s+/, '');
+        const number = line.match(/\d+/)?.[0] || '1';
+        const indent = (line.match(/^[\s]*/)?.[0]?.length || 0) / 2;
+        
+        elements.push(
+          <div key={i} className={`flex items-start gap-3 mb-2 ${indent > 0 ? 'ml-6' : ''}`}>
+            <div className="flex items-center justify-center w-6 h-6 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full text-xs font-bold text-blue-700 dark:text-blue-300 flex-shrink-0 mt-1">
+              {number}
+            </div>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed flex-1"
+               dangerouslySetInnerHTML={{ __html: listItem.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>') }} />
+          </div>
+        );
+      }
+      // Empty lines (spacing)
+      else if (line.trim() === '') {
+        if (elements.length > 0 && elements[elements.length - 1] !== 'spacer') {
+          elements.push(<div key={i} className="h-3" />);
+          elements.push('spacer');
+        }
+      }
+      // Regular paragraphs
+      else if (line.trim()) {
+        const processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800 dark:text-gray-100">$1</strong>');
+        elements.push(
+          <p key={i} className="mb-3 text-gray-700 dark:text-gray-300 leading-relaxed" 
+             dangerouslySetInnerHTML={{ __html: processedLine }} />
+        );
+      }
+    }
+    
+    return elements.filter(el => el !== 'spacer');
+  };
+
+  return (
+    <div className="max-w-none">
+      <div className="space-y-2">
+        {renderContent(content)}
+      </div>
+    </div>
+  );
+};
 
 export default function AIChat() {
   const queryClient = useQueryClient();
@@ -278,11 +384,15 @@ export default function AIChat() {
                             : "bg-white/40 dark:bg-gray-800/40 border-white/20 dark:border-gray-700/50"
                         } backdrop-blur-sm`}>
                           <CardContent className="p-4">
-                            <div className="prose prose-sm dark:prose-invert max-w-none">
-                              <p className="text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                                {message.content}
-                              </p>
-                            </div>
+                            {message.role === "assistant" ? (
+                              <MarkdownRenderer content={message.content} />
+                            ) : (
+                              <div className="prose prose-sm dark:prose-invert max-w-none">
+                                <p className="text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                                  {message.content}
+                                </p>
+                              </div>
+                            )}
                             <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/20 dark:border-gray-700/50">
                               <Badge variant="outline" className="text-xs bg-white/20 dark:bg-gray-800/20">
                                 {formatTimestamp(message.timestamp?.toString() || null)}
