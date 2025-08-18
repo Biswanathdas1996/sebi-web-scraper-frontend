@@ -42,8 +42,60 @@ export default function AIChat() {
   // Send message
   const sendMessageMutation = useMutation({
     mutationFn: async ({ conversationId, query }: { conversationId: string; query: string }) => {
-      const response = await apiRequest("POST", `/api/chat/conversations/${conversationId}/messages`, { query });
-      return response.json();
+      // Save user message first
+      await apiRequest("POST", `/api/chat/conversations/${conversationId}/messages`, {
+        role: "user",
+        content: query,
+        apiResponse: null,
+      });
+
+      // Call external chatbot API directly from frontend
+      try {
+        const chatbotResponse = await fetch('http://localhost:8000/api/chatbot/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ query }),
+        });
+
+        if (!chatbotResponse.ok) {
+          throw new Error('External API failed');
+        }
+
+        const apiData = await chatbotResponse.json();
+        const assistantContent = apiData.response || apiData.message || "I couldn't process your request.";
+
+        // Save assistant message
+        const assistantResponse = await apiRequest("POST", `/api/chat/conversations/${conversationId}/messages`, {
+          role: "assistant",
+          content: assistantContent,
+          apiResponse: apiData,
+        });
+
+        return {
+          success: true,
+          apiData,
+          assistantMessage: await assistantResponse.json(),
+        };
+      } catch (error) {
+        console.error("External chatbot API error:", error);
+        
+        // Fallback response when external API fails
+        const fallbackContent = "I'm sorry, but I'm currently unable to connect to the SEBI document analysis service. Please try again later or contact support if this issue persists.";
+        
+        const fallbackResponse = await apiRequest("POST", `/api/chat/conversations/${conversationId}/messages`, {
+          role: "assistant",
+          content: fallbackContent,
+          apiResponse: { error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() },
+        });
+
+        return {
+          success: false,
+          error: "Service temporarily unavailable",
+          assistantMessage: await fallbackResponse.json(),
+        };
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedConversationId, "messages"] });
