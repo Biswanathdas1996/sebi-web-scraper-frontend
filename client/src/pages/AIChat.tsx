@@ -288,18 +288,47 @@ export default function AIChat() {
     refetchOnReconnect: false, // Don't refetch on network reconnect
   });
 
+  // Fetch first message for each conversation to show as preview
+  const conversationPreviews = useQuery<Record<string, string>>({
+    queryKey: ["/api/chat/conversation-previews"],
+    queryFn: async () => {
+      const previews: Record<string, string> = {};
+      
+      // For each conversation, get the first user message
+      for (const conversation of conversations) {
+        try {
+          const response = await fetch(`/api/chat/conversations/${conversation.id}/messages`);
+          if (response.ok) {
+            const messages: ChatMessage[] = await response.json();
+            const firstUserMessage = messages.find(m => m.role === "user");
+            
+            if (firstUserMessage) {
+              const preview = firstUserMessage.content.length > 50 
+                ? firstUserMessage.content.substring(0, 47) + "..."
+                : firstUserMessage.content;
+              previews[conversation.id] = preview;
+            } else {
+              previews[conversation.id] = "New conversation";
+            }
+          } else {
+            previews[conversation.id] = "New conversation";
+          }
+        } catch (error) {
+          previews[conversation.id] = "New conversation";
+        }
+      }
+      
+      return previews;
+    },
+    enabled: conversations.length > 0,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    refetchOnWindowFocus: false,
+  });
+
   // Helper function to get preview text from first user message in a conversation
   const getConversationPreview = (conversation: ChatConversation): string => {
-    // Check if title looks like a default timestamp format
-    const defaultTitlePattern = /^Chat \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2}:\d{2}/;
-    
-    if (conversation.title && !defaultTitlePattern.test(conversation.title)) {
-      // Title has been customized, use first 50 characters as preview
-      return conversation.title.length > 50 
-        ? conversation.title.substring(0, 47) + "..."
-        : conversation.title;
-    }
-    return "New conversation";
+    const preview = conversationPreviews.data?.[conversation.id];
+    return preview || "New conversation";
   };
 
   // Create new conversation
@@ -313,6 +342,8 @@ export default function AIChat() {
       queryClient.setQueryData(["/api/chat/conversations"], (old: ChatConversation[] = []) => {
         return [newConversation, ...old];
       });
+      // Invalidate previews to include the new conversation
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversation-previews"] });
       setSelectedConversationId(newConversation.id);
     },
   });
@@ -382,31 +413,11 @@ export default function AIChat() {
         exact: true 
       });
       
-      // Update the conversation title if it's the first message
-      const conversations = queryClient.getQueryData(["/api/chat/conversations"]) as ChatConversation[] || [];
-      const currentConversation = conversations.find(c => c.id === selectedConversationId);
-      
-      if (currentConversation) {
-        const defaultTitlePattern = /^Chat \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2}:\d{2}/;
-        if (defaultTitlePattern.test(currentConversation.title)) {
-          // This is the first message, update the conversation title with user input preview
-          const previewTitle = query.length > 50 ? query.substring(0, 47) + "..." : query;
-          
-          // Update the conversation in the cache
-          queryClient.setQueryData(["/api/chat/conversations"], (old: ChatConversation[] = []) => {
-            return old.map(conv => 
-              conv.id === selectedConversationId 
-                ? { ...conv, title: previewTitle }
-                : conv
-            );
-          });
-          
-          // Also update the server
-          apiRequest("PATCH", `/api/chat/conversations/${selectedConversationId}`, {
-            title: previewTitle
-          }).catch(console.error);
-        }
-      }
+      // Invalidate conversation previews to refresh with new message
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/chat/conversation-previews"],
+        exact: true 
+      });
       
       setNewMessage("");
     },
@@ -422,6 +433,12 @@ export default function AIChat() {
       // Update cache directly instead of invalidating
       queryClient.setQueryData(["/api/chat/conversations"], (old: ChatConversation[] = []) => {
         return old.filter(conv => conv.id !== deletedConversationId);
+      });
+      // Remove from previews cache
+      queryClient.setQueryData(["/api/chat/conversation-previews"], (old: Record<string, string> = {}) => {
+        const newPreviews = { ...old };
+        delete newPreviews[deletedConversationId];
+        return newPreviews;
       });
       setSelectedConversationId(null);
     },
