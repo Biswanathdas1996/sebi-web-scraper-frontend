@@ -567,29 +567,35 @@ export default function DatabaseViewer() {
                             ))}
                           </TableRow>
                         ))
-                      ) : timeline?.map((entry) => (
-                        <TableRow key={entry.id}>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
+                      ) : timeline && timeline.length > 0 ? timeline.map((entry) => (
+                        <TableRow key={entry.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <TableCell className="p-4">
+                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
                               {entry.assignmentId.substring(0, 8)}...
                             </code>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="p-4">
                             <Badge variant="outline" className="capitalize">
                               {entry.action.replace('_', ' ')}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-sm">
+                          <TableCell className="p-4 text-sm font-medium">
                             {entry.performedBy || 'System'}
                           </TableCell>
-                          <TableCell className="max-w-xs truncate text-sm">
+                          <TableCell className="p-4 max-w-xs truncate text-sm">
                             {entry.reason || 'No reason provided'}
                           </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
+                          <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
                             {formatDate(entry.createdAt)}
                           </TableCell>
                         </TableRow>
-                      ))}
+                      )) : (
+                        <TableRow>
+                          <TableCell colSpan={5} className="p-8 text-center text-slate-500 dark:text-slate-400">
+                            No timeline entries found
+                          </TableCell>
+                        </TableRow>
+                      )}
                     </TableBody>
                   </Table>
                 </ScrollArea>
@@ -620,27 +626,31 @@ export default function DatabaseViewer() {
                             ))}
                           </TableRow>
                         ))
-                      ) : actionableItems?.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="max-w-xs">
+                      ) : actionableItems && actionableItems.length > 0 ? actionableItems.map((item) => (
+                        <TableRow key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <TableCell className="p-4 max-w-xs">
                             <div className="font-medium truncate">{item.title}</div>
                             {item.description && (
-                              <div className="text-xs text-slate-500 truncate mt-1">
+                              <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
                                 {item.description.substring(0, 100)}...
                               </div>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="p-4">
                             <div className="max-w-xs truncate text-sm">
-                              {item.document?.filename || item.documentId.substring(0, 8) + '...'}
+                              {item.document?.filename || (
+                                <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                                  {item.documentId.substring(0, 8)}...
+                                </code>
+                              )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="p-4">
                             <Badge className={getPriorityColor(item.priority)}>
                               {item.priority || 'medium'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-sm">
+                          <TableCell className="p-4 text-sm">
                             {item.implementationTimeline || 'Not specified'}
                           </TableCell>
                           <TableCell>
@@ -648,11 +658,17 @@ export default function DatabaseViewer() {
                               {item.isCompleted ? 'Completed' : 'Pending'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
+                          <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
                             {formatDate(item.createdAt)}
                           </TableCell>
                         </TableRow>
-                      ))}
+                      )) : (
+                        <TableRow>
+                          <TableCell colSpan={6} className="p-8 text-center text-slate-500 dark:text-slate-400">
+                            No actionable items found
+                          </TableCell>
+                        </TableRow>
+                      )}
                     </TableBody>
                   </Table>
                 </ScrollArea>
