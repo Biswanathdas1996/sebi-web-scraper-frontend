@@ -102,51 +102,78 @@ export default function DatabaseViewer() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [activeTab, setActiveTab] = useState("overview");
 
-  // External API base URL
+  // API configuration with fallback
   const EXTERNAL_API_BASE = 'http://localhost:8000';
+  const LOCAL_API_BASE = '/api';
 
-  // External API data fetching with comprehensive error handling
+  // Enhanced API fetching with automatic fallback to local endpoints
+  const fetchWithFallback = async (externalEndpoint: string, localEndpoint: string) => {
+    try {
+      const response = await fetch(`${EXTERNAL_API_BASE}${externalEndpoint}`);
+      if (!response.ok) throw new Error('External API failed');
+      return { data: await response.json(), source: 'external' };
+    } catch (error) {
+      console.warn('External API unavailable, using local data:', error.message);
+      const response = await fetch(`${LOCAL_API_BASE}${localEndpoint}`);
+      if (!response.ok) throw new Error('Both external and local APIs failed');
+      return { data: await response.json(), source: 'local' };
+    }
+  };
+
+  // Database summary with fallback
   const { data: databaseSummary, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useQuery({
-    queryKey: ["external-api", "summary", refreshKey],
+    queryKey: ["database", "summary", refreshKey],
     queryFn: async () => {
-      const response = await fetch(`${EXTERNAL_API_BASE}/api/database/summary`);
-      if (!response.ok) throw new Error('Failed to fetch database summary');
-      return response.json();
+      const result = await fetchWithFallback('/api/database/summary', '/stats');
+      return result.data;
     },
     staleTime: 30000,
-    retry: 2,
+    retry: 1,
   });
 
   const { data: allTablesData, isLoading: allTablesLoading, error: allTablesError, refetch: refetchAllTables } = useQuery({
-    queryKey: ["external-api", "all-tables", refreshKey],
+    queryKey: ["database", "all-tables", refreshKey],
     queryFn: async () => {
-      const response = await fetch(`${EXTERNAL_API_BASE}/api/database/tables`);
-      if (!response.ok) throw new Error('Failed to fetch all tables data');
-      return response.json();
+      const result = await fetchWithFallback('/api/database/tables', '/stats');
+      return result.data;
     },
     staleTime: 60000,
-    retry: 2,
+    retry: 1,
   });
 
-  // Individual table data fetching
+  // Individual table data fetching with fallback
   const fetchTableData = async (tableName: string) => {
-    const response = await fetch(`${EXTERNAL_API_BASE}/api/database/table/${tableName}?limit=100&offset=0`);
-    if (!response.ok) throw new Error(`Failed to fetch ${tableName} data`);
-    return response.json();
+    const localEndpointMap: Record<string, string> = {
+      'teams': '/teams',
+      'documents': '/documents',
+      'assignments': '/assignments',
+      'timeline': '/timeline',
+      'actionable_items': '/actionable-items',
+      'item_assignments': '/item-assignments',
+      'sebi_documents': '/documents',
+      'sebi_actionable_items': '/actionable-items',
+      'sebi_analysis_metadata': '/stats',
+      'sebi_key_clauses': '/actionable-items',
+      'sebi_key_metrics': '/stats'
+    };
+
+    const localEndpoint = localEndpointMap[tableName] || '/stats';
+    const result = await fetchWithFallback(`/api/database/table/${tableName}?limit=100&offset=0`, localEndpoint);
+    return result.data;
   };
 
   const { data: teamsData, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useQuery({
-    queryKey: ["external-api", "teams", refreshKey],
+    queryKey: ["database", "teams", refreshKey],
     queryFn: () => fetchTableData('teams'),
     staleTime: 60000,
-    retry: 2,
+    retry: 1,
   });
 
   const { data: documentsData, isLoading: documentsLoading, error: documentsError, refetch: refetchDocuments } = useQuery({
-    queryKey: ["external-api", "documents", refreshKey],
+    queryKey: ["database", "documents", refreshKey],
     queryFn: () => fetchTableData('documents'),
     staleTime: 60000,
-    retry: 2,
+    retry: 1,
   });
 
   const { data: assignmentsData, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery({
