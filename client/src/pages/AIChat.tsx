@@ -100,20 +100,36 @@ const MarkdownRenderer = ({ content }: { content: string }) => {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       
-      // Main Headers (## with emoji)
-      if (line.match(/^##\s*[🎯📊📈🔍⚠️🎯💼📋]\s*.+/)) {
-        const headerText = line.replace(/^##\s*[🎯📊📈🔍⚠️🎯💼📋]\s*/, '');
-        const emoji = line.match(/[🎯📊📈🔍⚠️💼📋]/)?.[0] || '📋';
-        elements.push(
-          <div key={i} className="flex items-center gap-3 mb-6 mt-8 first:mt-0">
-            <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-xl">
-              <span className="text-xl">{emoji}</span>
+      // Main Headers (## with or without emoji)
+      if (line.match(/^##\s*.+/)) {
+        const emojiMatch = line.match(/^##\s*([🎯📊📈🔍⚠️💼📋])\s*(.+)/);
+        if (emojiMatch) {
+          const emoji = emojiMatch[1];
+          const headerText = emojiMatch[2];
+          elements.push(
+            <div key={i} className="flex items-center gap-3 mb-6 mt-8 first:mt-0">
+              <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-xl">
+                <span className="text-xl">{emoji}</span>
+              </div>
+              <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 border-b-2 border-blue-500/30 pb-1">
+                {headerText}
+              </h2>
             </div>
-            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 border-b-2 border-blue-500/30 pb-1">
-              {headerText}
-            </h2>
-          </div>
-        );
+          );
+        } else {
+          // Header without emoji
+          const headerText = line.replace(/^##\s*/, '');
+          elements.push(
+            <div key={i} className="flex items-center gap-3 mb-6 mt-8 first:mt-0">
+              <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-xl">
+                <span className="text-xl">📋</span>
+              </div>
+              <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 border-b-2 border-blue-500/30 pb-1">
+                {headerText}
+              </h2>
+            </div>
+          );
+        }
       }
       // Sub-headers (###)
       else if (line.match(/^###\s*.+/)) {
@@ -149,8 +165,8 @@ const MarkdownRenderer = ({ content }: { content: string }) => {
         );
       }
       // List items starting with - or *
-      else if (line.match(/^[\s]*[-*]\s+/)) {
-        const listItem = line.replace(/^[\s]*[-*]\s+/, '');
+      else if (line.match(/^[\s]*[-*•]\s+/)) {
+        const listItem = line.replace(/^[\s]*[-*•]\s+/, '');
         const indent = (line.match(/^[\s]*/)?.[0]?.length || 0) / 2;
         
         elements.push(
