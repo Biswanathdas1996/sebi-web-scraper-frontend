@@ -303,8 +303,8 @@ export default function AIChat() {
             const firstUserMessage = messages.find(m => m.role === "user");
             
             if (firstUserMessage) {
-              const preview = firstUserMessage.content.length > 50 
-                ? firstUserMessage.content.substring(0, 47) + "..."
+              const preview = firstUserMessage.content.length > 80 
+                ? firstUserMessage.content.substring(0, 77) + "..."
                 : firstUserMessage.content;
               previews[conversation.id] = preview;
             } else {
@@ -522,7 +522,7 @@ export default function AIChat() {
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-100 truncate">
+                        <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-100 leading-tight">
                           {getConversationPreview(conversation)}
                         </h4>
                         <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 font-medium">
