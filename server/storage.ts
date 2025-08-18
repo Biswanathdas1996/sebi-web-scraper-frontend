@@ -320,20 +320,20 @@ export class DatabaseStorage implements IStorage {
     actionable_items: number;
     item_assignments: number;
   }> {
-    const [teamsCount] = await db.select({ count: sql<number>`count(*)` }).from(teams);
-    const [documentsCount] = await db.select({ count: sql<number>`count(*)` }).from(documents);
-    const [assignmentsCount] = await db.select({ count: sql<number>`count(*)` }).from(documentAssignments);
-    const [timelineCount] = await db.select({ count: sql<number>`count(*)` }).from(assignmentTimeline);
-    const [itemsCount] = await db.select({ count: sql<number>`count(*)` }).from(actionableItems);
-    const [itemAssignmentsCount] = await db.select({ count: sql<number>`count(*)` }).from(itemAssignments);
+    const [teamsCount] = await db.select({ count: sql<string>`count(*)` }).from(teams);
+    const [documentsCount] = await db.select({ count: sql<string>`count(*)` }).from(documents);
+    const [assignmentsCount] = await db.select({ count: sql<string>`count(*)` }).from(documentAssignments);
+    const [timelineCount] = await db.select({ count: sql<string>`count(*)` }).from(assignmentTimeline);
+    const [itemsCount] = await db.select({ count: sql<string>`count(*)` }).from(actionableItems);
+    const [itemAssignmentsCount] = await db.select({ count: sql<string>`count(*)` }).from(itemAssignments);
 
     return {
-      teams: teamsCount.count,
-      documents: documentsCount.count,
-      assignments: assignmentsCount.count,
-      timeline_entries: timelineCount.count,
-      actionable_items: itemsCount.count,
-      item_assignments: itemAssignmentsCount.count,
+      teams: parseInt(teamsCount.count, 10),
+      documents: parseInt(documentsCount.count, 10),
+      assignments: parseInt(assignmentsCount.count, 10),
+      timeline_entries: parseInt(timelineCount.count, 10),
+      actionable_items: parseInt(itemsCount.count, 10),
+      item_assignments: parseInt(itemAssignmentsCount.count, 10),
     };
   }
 
