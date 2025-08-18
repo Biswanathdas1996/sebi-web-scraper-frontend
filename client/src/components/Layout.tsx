@@ -49,6 +49,13 @@ const navItems = [
     description: "Data Management"
   },
   {
+    icon: Cpu,
+    label: "AI Chat",
+    href: "/ai-chat",
+    color: "from-violet-500 to-purple-500",
+    description: "AI Assistant"
+  },
+  {
     icon: BookOpen,
     label: "Documentation",
     href: "/documentation",

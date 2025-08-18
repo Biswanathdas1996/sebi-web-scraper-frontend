@@ -5,6 +5,8 @@ import {
   assignmentTimeline,
   actionableItems,
   itemAssignments,
+  chatConversations,
+  chatMessages,
   type Team,
   type InsertTeam,
   type Document,
@@ -17,6 +19,10 @@ import {
   type InsertActionableItem,
   type ItemAssignment,
   type InsertItemAssignment,
+  type ChatConversation,
+  type InsertChatConversation,
+  type ChatMessage,
+  type InsertChatMessage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -86,6 +92,16 @@ export interface IStorage {
   getAllSebiAnalysisMetadata(): Promise<any[]>;
   getAllSebiKeyClauses(): Promise<any[]>;
   getAllSebiKeyMetrics(): Promise<any[]>;
+
+  // Chat operations
+  getChatConversations(): Promise<ChatConversation[]>;
+  getChatConversation(id: string): Promise<ChatConversation | undefined>;
+  createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation>;
+  updateChatConversation(id: string, conversation: Partial<InsertChatConversation>): Promise<ChatConversation | undefined>;
+  deleteChatConversation(id: string): Promise<void>;
+  
+  getChatMessages(conversationId: string): Promise<ChatMessage[]>;
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -498,6 +514,47 @@ export class DatabaseStorage implements IStorage {
   async getAllSebiKeyMetrics(): Promise<any[]> {
     const result = await db.execute(sql`SELECT * FROM sebi_key_metrics ORDER BY created_at`);
     return result.rows;
+  }
+
+  // Chat operations
+  async getChatConversations(): Promise<ChatConversation[]> {
+    return await db.select().from(chatConversations).orderBy(desc(chatConversations.updatedAt));
+  }
+
+  async getChatConversation(id: string): Promise<ChatConversation | undefined> {
+    const [conversation] = await db.select().from(chatConversations).where(eq(chatConversations.id, id));
+    return conversation;
+  }
+
+  async createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation> {
+    const [newConversation] = await db.insert(chatConversations).values(conversation).returning();
+    return newConversation;
+  }
+
+  async updateChatConversation(id: string, conversation: Partial<InsertChatConversation>): Promise<ChatConversation | undefined> {
+    const [updatedConversation] = await db
+      .update(chatConversations)
+      .set({ ...conversation, updatedAt: new Date() })
+      .where(eq(chatConversations.id, id))
+      .returning();
+    return updatedConversation;
+  }
+
+  async deleteChatConversation(id: string): Promise<void> {
+    await db.delete(chatConversations).where(eq(chatConversations.id, id));
+  }
+
+  async getChatMessages(conversationId: string): Promise<ChatMessage[]> {
+    return await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.conversationId, conversationId))
+      .orderBy(chatMessages.timestamp);
+  }
+
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [newMessage] = await db.insert(chatMessages).values(message).returning();
+    return newMessage;
   }
 }
 

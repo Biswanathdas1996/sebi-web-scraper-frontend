@@ -1,0 +1,320 @@
+import { useState, useEffect, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Send, MessageSquare, Plus, Trash2, Bot, User } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import type { ChatConversation, ChatMessage } from "@shared/schema";
+
+export default function AIChat() {
+  const queryClient = useQueryClient();
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [newMessage, setNewMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Fetch conversations
+  const { data: conversations = [], isLoading: conversationsLoading } = useQuery<ChatConversation[]>({
+    queryKey: ["/api/chat/conversations"],
+  });
+
+  // Fetch messages for selected conversation
+  const { data: messages = [], isLoading: messagesLoading } = useQuery<ChatMessage[]>({
+    queryKey: ["/api/chat/conversations", selectedConversationId, "messages"],
+    enabled: !!selectedConversationId,
+  });
+
+  // Create new conversation
+  const createConversationMutation = useMutation({
+    mutationFn: async (title: string) => {
+      const response = await apiRequest("POST", "/api/chat/conversations", { title });
+      return response.json();
+    },
+    onSuccess: (newConversation: ChatConversation) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations"] });
+      setSelectedConversationId(newConversation.id);
+    },
+  });
+
+  // Send message
+  const sendMessageMutation = useMutation({
+    mutationFn: async ({ conversationId, query }: { conversationId: string; query: string }) => {
+      const response = await apiRequest("POST", `/api/chat/conversations/${conversationId}/messages`, { query });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedConversationId, "messages"] });
+      setNewMessage("");
+    },
+  });
+
+  // Delete conversation
+  const deleteConversationMutation = useMutation({
+    mutationFn: async (conversationId: string) => {
+      const response = await apiRequest("DELETE", `/api/chat/conversations/${conversationId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations"] });
+      setSelectedConversationId(null);
+    },
+  });
+
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim() || !selectedConversationId) return;
+
+    sendMessageMutation.mutate({
+      conversationId: selectedConversationId,
+      query: newMessage.trim(),
+    });
+  };
+
+  const handleCreateConversation = () => {
+    const title = `Chat ${new Date().toLocaleString()}`;
+    createConversationMutation.mutate(title);
+  };
+
+  const formatTimestamp = (timestamp: string | null) => {
+    if (!timestamp) return "Unknown";
+    return new Date(timestamp).toLocaleString();
+  };
+
+  return (
+    <div className="h-screen flex bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/20 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      {/* Sidebar - Conversations */}
+      <div className="w-80 border-r border-white/20 dark:border-gray-800/50 bg-white/40 dark:bg-gray-900/40 backdrop-blur-sm">
+        <div className="p-4 border-b border-white/20 dark:border-gray-800/50">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+              <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              AI Assistant
+            </h2>
+            <Button
+              onClick={handleCreateConversation}
+              disabled={createConversationMutation.isPending}
+              size="sm"
+              variant="outline"
+              className="bg-white/50 dark:bg-gray-800/50 border-white/20 dark:border-gray-700/50 hover:bg-white/70 dark:hover:bg-gray-800/70"
+            >
+              {createConversationMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </div>
+
+        <ScrollArea className="flex-1">
+          <div className="p-2 space-y-2">
+            {conversationsLoading ? (
+              <div className="flex items-center justify-center p-8">
+                <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
+              </div>
+            ) : conversations.length === 0 ? (
+              <div className="text-center p-8 text-gray-500 dark:text-gray-400">
+                <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No conversations yet</p>
+              </div>
+            ) : (
+              conversations.map((conversation) => (
+                <Card
+                  key={conversation.id}
+                  className={`cursor-pointer transition-all duration-200 ${
+                    selectedConversationId === conversation.id
+                      ? "bg-blue-500/20 dark:bg-blue-500/20 border-blue-500/30 dark:border-blue-400/30 shadow-lg"
+                      : "bg-white/30 dark:bg-gray-800/30 border-white/20 dark:border-gray-700/50 hover:bg-white/50 dark:hover:bg-gray-800/50"
+                  } backdrop-blur-sm`}
+                  onClick={() => setSelectedConversationId(conversation.id)}
+                >
+                  <CardContent className="p-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-sm text-gray-800 dark:text-gray-200 truncate">
+                          {conversation.title}
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {formatTimestamp(conversation.updatedAt?.toString() || null)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteConversationMutation.mutate(conversation.id);
+                        }}
+                        disabled={deleteConversationMutation.isPending}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 hover:bg-red-500/20 hover:text-red-600 dark:hover:text-red-400"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col">
+        {selectedConversationId ? (
+          <>
+            {/* Chat Header */}
+            <div className="p-4 border-b border-white/20 dark:border-gray-800/50 bg-white/40 dark:bg-gray-900/40 backdrop-blur-sm">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
+                  <Bot className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800 dark:text-gray-200">SEBI Document Assistant</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Ask me about SEBI documents and regulations
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <ScrollArea className="flex-1 p-4">
+              <div className="max-w-4xl mx-auto space-y-4">
+                {messagesLoading ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="text-center p-8 text-gray-500 dark:text-gray-400">
+                    <Bot className="h-12 w-12 mx-auto mb-4 opacity-30" />
+                    <h4 className="font-medium mb-2">Start a conversation</h4>
+                    <p className="text-sm">Ask me anything about SEBI documents, regulations, or compliance requirements.</p>
+                  </div>
+                ) : (
+                  messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                    >
+                      <div className={`flex items-start gap-3 max-w-[80%] ${message.role === "user" ? "flex-row-reverse" : ""}`}>
+                        <div className={`h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                          message.role === "user"
+                            ? "bg-gradient-to-r from-green-500 to-teal-600"
+                            : "bg-gradient-to-r from-blue-500 to-purple-600"
+                        }`}>
+                          {message.role === "user" ? (
+                            <User className="h-4 w-4 text-white" />
+                          ) : (
+                            <Bot className="h-4 w-4 text-white" />
+                          )}
+                        </div>
+                        
+                        <Card className={`${
+                          message.role === "user"
+                            ? "bg-gradient-to-r from-green-500/10 to-teal-500/10 border-green-500/20 dark:border-green-400/30"
+                            : "bg-white/40 dark:bg-gray-800/40 border-white/20 dark:border-gray-700/50"
+                        } backdrop-blur-sm`}>
+                          <CardContent className="p-4">
+                            <div className="prose prose-sm dark:prose-invert max-w-none">
+                              <p className="text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                                {message.content}
+                              </p>
+                            </div>
+                            <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/20 dark:border-gray-700/50">
+                              <Badge variant="outline" className="text-xs bg-white/20 dark:bg-gray-800/20">
+                                {formatTimestamp(message.timestamp?.toString() || null)}
+                              </Badge>
+                              {message.role === "assistant" && message.apiResponse && (
+                                <Badge 
+                                  variant={(message.apiResponse as any)?.error ? "destructive" : "default"} 
+                                  className="text-xs"
+                                >
+                                  {(message.apiResponse as any)?.error ? "Fallback" : "AI Response"}
+                                </Badge>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            </ScrollArea>
+
+            {/* Message Input */}
+            <div className="p-4 border-t border-white/20 dark:border-gray-800/50 bg-white/40 dark:bg-gray-900/40 backdrop-blur-sm">
+              <div className="max-w-4xl mx-auto flex gap-2">
+                <Input
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  placeholder="Ask me about SEBI documents..."
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  disabled={sendMessageMutation.isPending}
+                  className="bg-white/50 dark:bg-gray-800/50 border-white/20 dark:border-gray-700/50 focus:bg-white/70 dark:focus:bg-gray-800/70"
+                />
+                <Button
+                  onClick={handleSendMessage}
+                  disabled={!newMessage.trim() || sendMessageMutation.isPending}
+                  className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white border-0"
+                >
+                  {sendMessageMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            </div>
+          </>
+        ) : (
+          /* No Conversation Selected */
+          <div className="flex-1 flex items-center justify-center bg-white/20 dark:bg-gray-900/20">
+            <div className="text-center p-8 max-w-md">
+              <div className="h-20 w-20 mx-auto mb-6 rounded-full bg-gradient-to-r from-blue-500/20 to-purple-600/20 flex items-center justify-center">
+                <MessageSquare className="h-10 w-10 text-blue-600 dark:text-blue-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">
+                Welcome to SEBI AI Assistant
+              </h3>
+              <p className="text-gray-500 dark:text-gray-400 mb-6">
+                Start a new conversation to get help with SEBI documents, regulations, and compliance requirements.
+              </p>
+              <Button
+                onClick={handleCreateConversation}
+                disabled={createConversationMutation.isPending}
+                className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white"
+              >
+                {createConversationMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Start New Chat
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

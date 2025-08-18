@@ -282,6 +282,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Chat routes
+  app.get("/api/chat/conversations", async (req, res) => {
+    try {
+      const conversations = await storage.getChatConversations();
+      res.json(conversations);
+    } catch (error) {
+      console.error("Error fetching conversations:", error);
+      res.status(500).json({ message: "Failed to fetch conversations" });
+    }
+  });
+
+  app.post("/api/chat/conversations", async (req, res) => {
+    try {
+      const { title } = req.body;
+      if (!title) {
+        return res.status(400).json({ message: "Title is required" });
+      }
+
+      const conversation = await storage.createChatConversation({ title });
+      res.json(conversation);
+    } catch (error) {
+      console.error("Error creating conversation:", error);
+      res.status(500).json({ message: "Failed to create conversation" });
+    }
+  });
+
+  app.get("/api/chat/conversations/:id/messages", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const messages = await storage.getChatMessages(id);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post("/api/chat/conversations/:id/messages", async (req, res) => {
+    try {
+      const { id: conversationId } = req.params;
+      const { query } = req.body;
+
+      if (!query) {
+        return res.status(400).json({ message: "Query is required" });
+      }
+
+      // Save user message
+      const userMessage = await storage.createChatMessage({
+        conversationId,
+        role: "user",
+        content: query,
+        apiResponse: null,
+      });
+
+      // Call external chatbot API
+      const EXTERNAL_API_BASE = 'http://localhost:8000';
+      try {
+        const response = await fetch(`${EXTERNAL_API_BASE}/api/chatbot/chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ query }),
+        });
+
+        if (!response.ok) {
+          throw new Error('External API failed');
+        }
+
+        const apiData = await response.json();
+        const assistantContent = apiData.response || apiData.message || "I couldn't process your request.";
+
+        // Save assistant message with full API response
+        const assistantMessage = await storage.createChatMessage({
+          conversationId,
+          role: "assistant",
+          content: assistantContent,
+          apiResponse: apiData,
+        });
+
+        res.json({
+          userMessage,
+          assistantMessage,
+          apiResponse: apiData,
+        });
+      } catch (error) {
+        console.error("External chatbot API error:", error);
+        
+        // Fallback response when external API fails
+        const fallbackMessage = await storage.createChatMessage({
+          conversationId,
+          role: "assistant",
+          content: "I'm sorry, but I'm currently unable to connect to the SEBI document analysis service. Please try again later or contact support if this issue persists.",
+          apiResponse: { error: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString() },
+        });
+
+        res.json({
+          userMessage,
+          assistantMessage: fallbackMessage,
+          apiResponse: { error: "Service temporarily unavailable" },
+        });
+      }
+    } catch (error) {
+      console.error("Error processing chat message:", error);
+      res.status(500).json({ message: "Failed to process chat message" });
+    }
+  });
+
+  app.delete("/api/chat/conversations/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteChatConversation(id);
+      res.json({ message: "Conversation deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting conversation:", error);
+      res.status(500).json({ message: "Failed to delete conversation" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
