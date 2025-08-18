@@ -132,6 +132,13 @@ export default function AnalysisResults() {
   console.log('Documents length:', documents.length);
   console.log('Extracted metadata:', metadata);
 
+  // Reset document ID when selecting a new document
+  useEffect(() => {
+    if (selectedDocument) {
+      setCurrentDocumentId(null);
+    }
+  }, [selectedDocument]);
+
   // Create documents in the database when a document is selected for team assignment
   useEffect(() => {
     if (selectedDocument && !currentDocumentId) {
@@ -139,13 +146,13 @@ export default function AnalysisResults() {
         title: selectedDocument.original_metadata.link_text,
         summary: selectedDocument.summary,
         department: selectedDocument.department,
+        filename: selectedDocument.filename || `document_${Date.now()}.pdf`,
         metadata: {
           circular_number: selectedDocument.original_metadata.circular_number,
           circular_date: selectedDocument.original_metadata.circular_date,
           url: selectedDocument.original_metadata.url,
           source_url: selectedDocument.original_metadata.source_url,
-          content_length: selectedDocument.content_length,
-          filename: selectedDocument.filename
+          content_length: selectedDocument.content_length
         }
       };
       
