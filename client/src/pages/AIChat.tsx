@@ -289,7 +289,7 @@ export default function AIChat() {
                                   variant={(message.apiResponse as any)?.error ? "destructive" : "default"} 
                                   className="text-xs"
                                 >
-                                  {(message.apiResponse as any)?.error ? "Fallback" : "AI Response"}
+                                  {String((message.apiResponse as any)?.error ? "Fallback" : "AI Response")}
                                 </Badge>
                               )}
                             </div>
