@@ -19,6 +19,8 @@ Preferred communication style: Simple, everyday language.
 - Integrated chatbot into main navigation with dedicated "AI Chat" section
 - All conversations and messages are stored in database for persistence
 - Removed server-side API processing per user preference for direct frontend calls
+- Enhanced markdown renderer with React components for proper URL formatting
+- Optimized API calls with caching and reduced refetch frequency to improve performance
 
 ## UI Refactoring - August 18, 2025
 - Completely refactored TeamAssignmentPanel component with modern design system

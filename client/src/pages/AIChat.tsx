@@ -270,15 +270,22 @@ export default function AIChat() {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Fetch conversations
+  // Fetch conversations with caching to reduce calls
   const { data: conversations = [], isLoading: conversationsLoading } = useQuery<ChatConversation[]>({
     queryKey: ["/api/chat/conversations"],
+    staleTime: 2 * 60 * 1000, // Consider data fresh for 2 minutes
+    refetchInterval: false, // Don't auto-refetch
+    refetchOnWindowFocus: false, // Don't refetch when window regains focus
   });
 
-  // Fetch messages for selected conversation
+  // Fetch messages for selected conversation with stale time to reduce calls
   const { data: messages = [], isLoading: messagesLoading } = useQuery<ChatMessage[]>({
     queryKey: ["/api/chat/conversations", selectedConversationId, "messages"],
     enabled: !!selectedConversationId,
+    staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
+    refetchInterval: false, // Don't auto-refetch
+    refetchOnWindowFocus: false, // Don't refetch when window regains focus
+    refetchOnReconnect: false, // Don't refetch on network reconnect
   });
 
   // Create new conversation
@@ -288,7 +295,10 @@ export default function AIChat() {
       return response.json();
     },
     onSuccess: (newConversation: ChatConversation) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations"] });
+      // Update cache directly instead of invalidating to reduce API calls
+      queryClient.setQueryData(["/api/chat/conversations"], (old: ChatConversation[] = []) => {
+        return [newConversation, ...old];
+      });
       setSelectedConversationId(newConversation.id);
     },
   });
@@ -352,7 +362,11 @@ export default function AIChat() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedConversationId, "messages"] });
+      // Only invalidate messages for the current conversation to avoid unnecessary refetches
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/chat/conversations", selectedConversationId, "messages"],
+        exact: true 
+      });
       setNewMessage("");
     },
   });
@@ -363,8 +377,11 @@ export default function AIChat() {
       const response = await apiRequest("DELETE", `/api/chat/conversations/${conversationId}`);
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations"] });
+    onSuccess: (_, deletedConversationId) => {
+      // Update cache directly instead of invalidating
+      queryClient.setQueryData(["/api/chat/conversations"], (old: ChatConversation[] = []) => {
+        return old.filter(conv => conv.id !== deletedConversationId);
+      });
       setSelectedConversationId(null);
     },
   });
