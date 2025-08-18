@@ -1,0 +1,322 @@
+# Database API Documentation
+
+## Overview
+This API provides comprehensive access to all database tables and their corresponding data in the SEBI Document Processing system. The API allows you to fetch complete table data, schema information, and specific table records with pagination.
+
+## Base URL
+```
+http://localhost:8000
+```
+
+## Authentication
+No authentication is currently required for these endpoints.
+
+## Response Format
+All API responses follow a consistent JSON format:
+
+### Success Response
+```json
+{
+  "status": "success",
+  "data": "...",
+  "timestamp": "2025-08-18T10:30:00Z"
+}
+```
+
+### Error Response
+```json
+{
+  "status": "error",
+  "message": "Error description",
+  "timestamp": "2025-08-18T10:30:00Z"
+}
+```
+
+## Endpoints
+
+### 1. Health Check
+**GET** `/`
+
+Returns API status and available endpoints.
+
+**Response Example:**
+```json
+{
+  "message": "Database API Test Server is running",
+  "version": "1.0.0",
+  "timestamp": "2025-08-18T10:30:00Z",
+  "endpoints": {
+    "health": "GET /",
+    "all_tables": "GET /api/database/tables",
+    "schema": "GET /api/database/schema",
+    "specific_table": "GET /api/database/table/<table_name>",
+    "summary": "GET /api/database/summary"
+  }
+}
+```
+
+### 2. Get All Tables and Data
+**GET** `/api/database/tables`
+
+Fetches all database tables with their complete data and metadata.
+
+**Response Example:**
+```json
+{
+  "status": "success",
+  "total_tables": 11,
+  "total_records": 150,
+  "tables": {
+    "sebi_documents": {
+      "description": "SEBI documents with analysis results",
+      "record_count": 25,
+      "data": [
+        {
+          "id": "uuid-here",
+          "filename": "document.pdf",
+          "department": "Market Infrastructure",
+          "summary": "Document summary...",
+          "created_at": "2025-08-18T10:30:00Z"
+        }
+      ]
+    },
+    "sebi_key_clauses": {
+      "description": "Key regulatory clauses from SEBI documents",
+      "record_count": 50,
+      "data": [...]
+    }
+  },
+  "generated_at": "2025-08-18T10:30:00Z"
+}
+```
+
+### 3. Get Database Schema
+**GET** `/api/database/schema`
+
+Returns schema information for all database tables including column definitions, types, and constraints.
+
+**Response Example:**
+```json
+{
+  "status": "success",
+  "tables": {
+    "sebi_documents": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "max_length": null,
+          "precision": null,
+          "scale": null
+        },
+        {
+          "name": "filename",
+          "type": "character varying",
+          "nullable": false,
+          "default": null,
+          "max_length": 255,
+          "precision": null,
+          "scale": null
+        }
+      ],
+      "column_count": 12
+    }
+  },
+  "total_tables": 11,
+  "generated_at": "2025-08-18T10:30:00Z"
+}
+```
+
+### 4. Get Specific Table Data
+**GET** `/api/database/table/<table_name>`
+
+Fetches data from a specific table with pagination support.
+
+**Parameters:**
+- `table_name` (required): Name of the table to fetch
+- `limit` (optional): Number of records to return (default: 100)
+- `offset` (optional): Number of records to skip (default: 0)
+
+**Allowed Tables:**
+- `teams`
+- `documents`
+- `document_assignments`
+- `actionable_items`
+- `item_assignments`
+- `assignment_timeline`
+- `sebi_analysis_metadata`
+- `sebi_documents`
+- `sebi_key_clauses`
+- `sebi_key_metrics`
+- `sebi_actionable_items`
+
+**Example Request:**
+```
+GET /api/database/table/sebi_documents?limit=10&offset=0
+```
+
+**Response Example:**
+```json
+{
+  "status": "success",
+  "table_name": "sebi_documents",
+  "total_records": 100,
+  "returned_records": 10,
+  "limit": 10,
+  "offset": 0,
+  "data": [
+    {
+      "id": "uuid-here",
+      "filename": "document.pdf",
+      "department": "Market Infrastructure",
+      "summary": "Document summary...",
+      "created_at": "2025-08-18T10:30:00Z"
+    }
+  ],
+  "timestamp": "2025-08-18T10:30:00Z"
+}
+```
+
+### 5. Get Database Summary
+**GET** `/api/database/summary`
+
+Returns a summary of database status including table counts and health information.
+
+**Response Example:**
+```json
+{
+  "status": "success",
+  "database_health": "healthy",
+  "table_counts": {
+    "teams": 5,
+    "documents": 20,
+    "sebi_documents": 25,
+    "sebi_key_clauses": 75,
+    "sebi_key_metrics": 40,
+    "sebi_actionable_items": 60
+  },
+  "total_records": 225,
+  "generated_at": "2025-08-18T10:30:00Z"
+}
+```
+
+## Database Tables Description
+
+### Main Workflow Tables
+
+#### 1. teams
+**Purpose:** Team management data for organizing document assignments
+**Key Fields:** id, name, type, description, color, is_active
+
+#### 2. documents
+**Purpose:** Document metadata and processing information for general workflow
+**Key Fields:** id, filename, title, summary, department, workflow_id
+
+#### 3. document_assignments
+**Purpose:** Assignment of documents to specific teams
+**Key Fields:** id, document_id, team_id, status, priority, assigned_by
+
+#### 4. actionable_items
+**Purpose:** General actionable items extracted from documents
+**Key Fields:** id, document_id, title, description, priority, is_completed
+
+#### 5. item_assignments
+**Purpose:** Assignment of actionable items to teams
+**Key Fields:** id, actionable_item_id, team_id, status, assigned_by
+
+#### 6. assignment_timeline
+**Purpose:** History and timeline of assignment changes
+**Key Fields:** id, assignment_id, action, from_team_id, to_team_id
+
+### SEBI Analysis Tables
+
+#### 7. sebi_analysis_metadata
+**Purpose:** Metadata for SEBI document analysis workflows
+**Key Fields:** id, total_files, scrape_timestamp, analysis_timestamp, workflow_id
+
+#### 8. sebi_documents
+**Purpose:** SEBI-specific documents with regulatory information
+**Key Fields:** id, filename, title, department, summary, circular_number, circular_date
+
+#### 9. sebi_key_clauses
+**Purpose:** Important regulatory clauses extracted from SEBI documents
+**Key Fields:** id, document_id, clause_title, compliance_level, effective_date
+
+#### 10. sebi_key_metrics
+**Purpose:** Key metrics and measurements from SEBI documents
+**Key Fields:** id, document_id, metric_type, metric_value, metric_description
+
+#### 11. sebi_actionable_items
+**Purpose:** SEBI-specific actionable items with compliance requirements
+**Key Fields:** id, document_id, action_title, implementation_timeline, is_completed
+
+## Usage Examples
+
+### Fetch All Data
+```bash
+curl -X GET "http://localhost:8000/api/database/tables"
+```
+
+### Get Schema Information
+```bash
+curl -X GET "http://localhost:8000/api/database/schema"
+```
+
+### Get Specific Table with Pagination
+```bash
+curl -X GET "http://localhost:8000/api/database/table/sebi_documents?limit=20&offset=40"
+```
+
+### Get Database Summary
+```bash
+curl -X GET "http://localhost:8000/api/database/summary"
+```
+
+### PowerShell Examples
+```powershell
+# Get all tables
+Invoke-RestMethod -Uri "http://localhost:8000/api/database/tables" -Method GET
+
+# Get specific table
+Invoke-RestMethod -Uri "http://localhost:8000/api/database/table/sebi_documents" -Method GET
+
+# Get summary
+Invoke-RestMethod -Uri "http://localhost:8000/api/database/summary" -Method GET
+```
+
+## Error Handling
+
+### Common Error Codes
+- **400 Bad Request**: Invalid table name or parameters
+- **500 Internal Server Error**: Database connection or query errors
+
+### Error Response Examples
+```json
+{
+  "status": "error",
+  "message": "Table 'invalid_table' is not allowed or does not exist",
+  "allowed_tables": ["teams", "documents", "..."],
+  "timestamp": "2025-08-18T10:30:00Z"
+}
+```
+
+## Rate Limiting
+Currently no rate limiting is implemented, but it's recommended for production use.
+
+## Performance Considerations
+- Large tables may take time to fetch completely via `/api/database/tables`
+- Use pagination with `/api/database/table/<name>` for better performance
+- The `/api/database/summary` endpoint is optimized for quick overview
+
+## Security Notes
+- This API currently runs without authentication
+- Table names are validated against an allowlist to prevent SQL injection
+- All queries use parameterized statements for security
+
+## Development and Testing
+- The API runs on port 8000 by default
+- Debug mode is enabled for development
+- CORS is enabled for all origins
+- Use the Simple Browser or any HTTP client for testing

@@ -102,73 +102,138 @@ export default function DatabaseViewer() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [activeTab, setActiveTab] = useState("overview");
 
-  // Comprehensive data fetching with proper error handling
-  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<DatabaseStats>({
-    queryKey: ["/api/database/stats", refreshKey],
-    staleTime: 30000, // 30 seconds
-    retry: 2,
-  });
+  // External API base URL
+  const EXTERNAL_API_BASE = 'http://localhost:8000';
 
-  const { data: teams, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useQuery<TeamData[]>({
-    queryKey: ["/api/database/teams", refreshKey],
-    staleTime: 60000, // 1 minute
-    retry: 2,
-  });
-
-  const { data: documents, isLoading: documentsLoading, error: documentsError, refetch: refetchDocuments } = useQuery<DocumentData[]>({
-    queryKey: ["/api/database/documents", refreshKey],
-    staleTime: 60000,
-    retry: 2,
-  });
-
-  const { data: assignments, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery<AssignmentData[]>({
-    queryKey: ["/api/database/assignments", refreshKey],
+  // External API data fetching with comprehensive error handling
+  const { data: databaseSummary, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useQuery({
+    queryKey: ["external-api", "summary", refreshKey],
+    queryFn: async () => {
+      const response = await fetch(`${EXTERNAL_API_BASE}/api/database/summary`);
+      if (!response.ok) throw new Error('Failed to fetch database summary');
+      return response.json();
+    },
     staleTime: 30000,
     retry: 2,
   });
 
-  const { data: timeline, isLoading: timelineLoading, error: timelineError, refetch: refetchTimeline } = useQuery<TimelineData[]>({
-    queryKey: ["/api/database/timeline", refreshKey],
-    staleTime: 30000,
-    retry: 2,
-  });
-
-  const { data: actionableItems, isLoading: itemsLoading, error: itemsError, refetch: refetchItems } = useQuery<ActionableItemData[]>({
-    queryKey: ["/api/database/actionable-items", refreshKey],
+  const { data: allTablesData, isLoading: allTablesLoading, error: allTablesError, refetch: refetchAllTables } = useQuery({
+    queryKey: ["external-api", "all-tables", refreshKey],
+    queryFn: async () => {
+      const response = await fetch(`${EXTERNAL_API_BASE}/api/database/tables`);
+      if (!response.ok) throw new Error('Failed to fetch all tables data');
+      return response.json();
+    },
     staleTime: 60000,
     retry: 2,
   });
 
-  const { data: itemAssignments, isLoading: itemAssignmentsLoading, error: itemAssignmentsError, refetch: refetchItemAssignments } = useQuery<ItemAssignmentData[]>({
-    queryKey: ["/api/database/item-assignments", refreshKey],
+  // Individual table data fetching
+  const fetchTableData = async (tableName: string) => {
+    const response = await fetch(`${EXTERNAL_API_BASE}/api/database/table/${tableName}?limit=100&offset=0`);
+    if (!response.ok) throw new Error(`Failed to fetch ${tableName} data`);
+    return response.json();
+  };
+
+  const { data: teamsData, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useQuery({
+    queryKey: ["external-api", "teams", refreshKey],
+    queryFn: () => fetchTableData('teams'),
+    staleTime: 60000,
+    retry: 2,
+  });
+
+  const { data: documentsData, isLoading: documentsLoading, error: documentsError, refetch: refetchDocuments } = useQuery({
+    queryKey: ["external-api", "documents", refreshKey],
+    queryFn: () => fetchTableData('documents'),
+    staleTime: 60000,
+    retry: 2,
+  });
+
+  const { data: assignmentsData, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery({
+    queryKey: ["external-api", "document_assignments", refreshKey],
+    queryFn: () => fetchTableData('document_assignments'),
+    staleTime: 30000,
+    retry: 2,
+  });
+
+  const { data: timelineData, isLoading: timelineLoading, error: timelineError, refetch: refetchTimeline } = useQuery({
+    queryKey: ["external-api", "assignment_timeline", refreshKey],
+    queryFn: () => fetchTableData('assignment_timeline'),
+    staleTime: 30000,
+    retry: 2,
+  });
+
+  const { data: itemsData, isLoading: itemsLoading, error: itemsError, refetch: refetchItems } = useQuery({
+    queryKey: ["external-api", "actionable_items", refreshKey],
+    queryFn: () => fetchTableData('actionable_items'),
+    staleTime: 60000,
+    retry: 2,
+  });
+
+  const { data: itemAssignmentsData, isLoading: itemAssignmentsLoading, error: itemAssignmentsError, refetch: refetchItemAssignments } = useQuery({
+    queryKey: ["external-api", "item_assignments", refreshKey],
+    queryFn: () => fetchTableData('item_assignments'),
     staleTime: 30000,
     retry: 2,
   });
 
   // SEBI tables
-  const { data: sebiDocuments, isLoading: sebiDocsLoading, refetch: refetchSebiDocs } = useQuery<any[]>({
-    queryKey: ["/api/database/sebi-documents", refreshKey],
+  const { data: sebiDocumentsData, isLoading: sebiDocsLoading, refetch: refetchSebiDocs } = useQuery({
+    queryKey: ["external-api", "sebi_documents", refreshKey],
+    queryFn: () => fetchTableData('sebi_documents'),
+    staleTime: 60000,
+    retry: 2,
   });
 
-  const { data: sebiActionableItems, isLoading: sebiItemsLoading, refetch: refetchSebiItems } = useQuery<any[]>({
-    queryKey: ["/api/database/sebi-actionable-items", refreshKey],
+  const { data: sebiActionableItemsData, isLoading: sebiItemsLoading, refetch: refetchSebiItems } = useQuery({
+    queryKey: ["external-api", "sebi_actionable_items", refreshKey],
+    queryFn: () => fetchTableData('sebi_actionable_items'),
+    staleTime: 60000,
+    retry: 2,
   });
 
-  const { data: sebiAnalysisMetadata, isLoading: sebiMetadataLoading, refetch: refetchSebiMetadata } = useQuery<any[]>({
-    queryKey: ["/api/database/sebi-analysis-metadata", refreshKey],
+  const { data: sebiAnalysisMetadataData, isLoading: sebiMetadataLoading, refetch: refetchSebiMetadata } = useQuery({
+    queryKey: ["external-api", "sebi_analysis_metadata", refreshKey],
+    queryFn: () => fetchTableData('sebi_analysis_metadata'),
+    staleTime: 60000,
+    retry: 2,
   });
 
-  const { data: sebiKeyClauses, isLoading: sebiClausesLoading, refetch: refetchSebiClauses } = useQuery<any[]>({
-    queryKey: ["/api/database/sebi-key-clauses", refreshKey],
+  const { data: sebiKeyClausesData, isLoading: sebiClausesLoading, refetch: refetchSebiClauses } = useQuery({
+    queryKey: ["external-api", "sebi_key_clauses", refreshKey],
+    queryFn: () => fetchTableData('sebi_key_clauses'),
+    staleTime: 60000,
+    retry: 2,
   });
 
-  const { data: sebiKeyMetrics, isLoading: sebiMetricsLoading, refetch: refetchSebiMetrics } = useQuery<any[]>({
-    queryKey: ["/api/database/sebi-key-metrics", refreshKey],
+  const { data: sebiKeyMetricsData, isLoading: sebiMetricsLoading, refetch: refetchSebiMetrics } = useQuery({
+    queryKey: ["external-api", "sebi_key_metrics", refreshKey],
+    queryFn: () => fetchTableData('sebi_key_metrics'),
+    staleTime: 60000,
+    retry: 2,
   });
+
+  // Extract data from API responses
+  const stats = databaseSummary?.table_counts;
+  const teams = teamsData?.data;
+  const documents = documentsData?.data;
+  const assignments = assignmentsData?.data;
+  const timeline = timelineData?.data;
+  const actionableItems = itemsData?.data;
+  const itemAssignments = itemAssignmentsData?.data;
+  const sebiDocuments = sebiDocumentsData?.data;
+  const sebiActionableItems = sebiActionableItemsData?.data;
+  const sebiAnalysisMetadata = sebiAnalysisMetadataData?.data;
+  const sebiKeyClauses = sebiKeyClausesData?.data;
+  const sebiKeyMetrics = sebiKeyMetricsData?.data;
+
+  // Combined loading states
+  const statsLoading = summaryLoading;
 
   const handleRefreshAll = () => {
     setRefreshKey(prev => prev + 1);
-    refetchStats();
+    refetchSummary();
+    refetchAllTables();
     refetchTeams();
     refetchDocuments();
     refetchAssignments();
@@ -659,415 +724,319 @@ export default function DatabaseViewer() {
 
               {/* Actionable Items Table */}
               <TabsContent value="actionable-items">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Document</TableHead>
-                        <TableHead>Priority</TableHead>
-                        <TableHead>Timeline</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {itemsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(6)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : actionableItems && actionableItems.length > 0 ? actionableItems.map((item) => (
-                        <TableRow key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <TableCell className="p-4 max-w-xs">
-                            <div className="font-medium truncate">{item.title}</div>
-                            {item.description && (
-                              <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
-                                {item.description.substring(0, 100)}...
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="p-4">
-                            <div className="max-w-xs truncate text-sm">
-                              {item.document?.filename || (
-                                <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
-                                  {item.documentId.substring(0, 8)}...
-                                </code>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="p-4">
-                            <Badge className={getPriorityColor(item.priority)}>
-                              {item.priority || 'medium'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="p-4 text-sm">
-                            {item.implementationTimeline || 'Not specified'}
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={item.isCompleted ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400'}>
-                              {item.isCompleted ? 'Completed' : 'Pending'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(item.createdAt)}
-                          </TableCell>
-                        </TableRow>
-                      )) : (
-                        <TableRow>
-                          <TableCell colSpan={6} className="p-8 text-center text-slate-500 dark:text-slate-400">
-                            No actionable items found
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={actionableItems || []}
+                  loading={itemsLoading}
+                  error={itemsError}
+                  headers={['Title', 'Document', 'Priority', 'Timeline', 'Status', 'Created']}
+                  emptyMessage="No actionable items found"
+                  renderRow={(item) => (
+                    <>
+                      <TableCell className="p-4 max-w-xs">
+                        <div className="font-medium">{truncateText(item.title, 40)}</div>
+                        {item.description && (
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            {truncateText(item.description, 60)}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <div className="max-w-xs truncate text-sm">
+                          {item.document?.filename || (
+                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                              {item.documentId?.substring(0, 8)}...
+                            </code>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={getPriorityColor(item.priority)}>
+                          {item.priority || 'medium'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {item.implementationTimeline || 'Not specified'}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={item.isCompleted ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400'}>
+                          {item.isCompleted ? 'Completed' : 'Pending'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(item.createdAt)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* Item Assignments Table */}
               <TabsContent value="item-assignments">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Action Item</TableHead>
-                        <TableHead>Team</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Assigned By</TableHead>
-                        <TableHead>Due Date</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {itemAssignmentsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(6)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : itemAssignments?.map((assignment) => (
-                        <TableRow key={assignment.id}>
-                          <TableCell className="max-w-xs truncate">
-                            {assignment.actionableItem?.title || assignment.actionableItemId.substring(0, 8) + '...'}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {assignment.team?.color && (
-                                <div 
-                                  className="w-3 h-3 rounded-full" 
-                                  style={{ backgroundColor: assignment.team.color }}
-                                />
-                              )}
-                              <span>{assignment.team?.name || assignment.teamId.substring(0, 8) + '...'}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={getStatusColor(assignment.status)}>
-                              {assignment.status?.replace('_', ' ') || 'assigned'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {assignment.assignedBy || 'System'}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(assignment.dueDate)}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(assignment.createdAt)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={itemAssignments || []}
+                  loading={itemAssignmentsLoading}
+                  error={itemAssignmentsError}
+                  headers={['Action Item', 'Team', 'Status', 'Assigned By', 'Due Date', 'Created']}
+                  emptyMessage="No item assignments found"
+                  renderRow={(assignment: any) => (
+                    <>
+                      <TableCell className="p-4 max-w-xs">
+                        {assignment.actionableItem?.title ? (
+                          truncateText(assignment.actionableItem.title, 40)
+                        ) : (
+                          <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                            {assignment.actionableItemId?.substring(0, 8)}...
+                          </code>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <div className="flex items-center gap-2">
+                          {assignment.team?.color && (
+                            <div 
+                              className="w-3 h-3 rounded-full border border-slate-300 dark:border-slate-600" 
+                              style={{ backgroundColor: assignment.team.color }}
+                            />
+                          )}
+                          <span>{assignment.team?.name || (
+                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                              {assignment.teamId?.substring(0, 8)}...
+                            </code>
+                          )}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={getStatusColor(assignment.status)}>
+                          {assignment.status?.replace('_', ' ') || 'assigned'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {assignment.assignedBy || 'System'}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(assignment.dueDate)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(assignment.createdAt)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* SEBI Documents Table */}
               <TabsContent value="sebi-documents">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Filename</TableHead>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Department</TableHead>
-                        <TableHead>Circular Number</TableHead>
-                        <TableHead>Circular Date</TableHead>
-                        <TableHead>Content Length</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sebiDocsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(8)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : sebiDocuments?.map((doc) => (
-                        <TableRow key={doc.id}>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {doc.id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{doc.filename || 'N/A'}</TableCell>
-                          <TableCell className="max-w-xs truncate">{doc.title || 'N/A'}</TableCell>
-                          <TableCell>{doc.department || 'N/A'}</TableCell>
-                          <TableCell>{doc.circular_number || 'N/A'}</TableCell>
-                          <TableCell>{doc.circular_date ? new Date(doc.circular_date).toLocaleDateString() : 'N/A'}</TableCell>
-                          <TableCell>{doc.content_length?.toLocaleString() || 'N/A'}</TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(doc.created_at)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={sebiDocuments || []}
+                  loading={sebiDocsLoading}
+                  error={summaryError}
+                  headers={['ID', 'Filename', 'Title', 'Department', 'Circular Number', 'Circular Date', 'Content Length', 'Created']}
+                  emptyMessage="No SEBI documents found"
+                  renderRow={(doc: any) => (
+                    <>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {doc.id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(doc.filename, 30)}
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(doc.title, 40)}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        {doc.department ? (
+                          <Badge variant="outline">{doc.department}</Badge>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">N/A</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        {doc.circular_number || 'N/A'}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {doc.circular_date ? new Date(doc.circular_date).toLocaleDateString() : 'N/A'}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {formatFileSize(doc.content_length)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(doc.created_at)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* SEBI Actionable Items Table */}
               <TabsContent value="sebi-items">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Action Title</TableHead>
-                        <TableHead>Document ID</TableHead>
-                        <TableHead>Responsible Parties</TableHead>
-                        <TableHead>Timeline</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Assigned Team</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sebiItemsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(8)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : sebiActionableItems?.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {item.id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{item.action_title || 'N/A'}</TableCell>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {item.document_id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{item.responsible_parties || 'N/A'}</TableCell>
-                          <TableCell>{item.implementation_timeline || 'N/A'}</TableCell>
-                          <TableCell>
-                            <Badge className={item.is_completed ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400'}>
-                              {item.is_completed ? 'Completed' : 'Pending'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {item.assigned_team_id ? (
-                              <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                                {item.assigned_team_id.substring(0, 8)}...
-                              </code>
-                            ) : 'N/A'}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(item.created_at)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={sebiActionableItems || []}
+                  loading={sebiItemsLoading}
+                  error={summaryError}
+                  headers={['ID', 'Action Title', 'Document ID', 'Responsible Parties', 'Timeline', 'Status', 'Assigned Team', 'Created']}
+                  emptyMessage="No SEBI actionable items found"
+                  renderRow={(item: any) => (
+                    <>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {item.id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(item.action_title, 40)}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {item.document_id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(item.responsible_parties, 40)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {item.implementation_timeline || 'N/A'}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge className={item.is_completed ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400'}>
+                          {item.is_completed ? 'Completed' : 'Pending'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        {item.assigned_team_id ? (
+                          <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                            {item.assigned_team_id.substring(0, 8)}...
+                          </code>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">N/A</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(item.created_at)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* SEBI Analysis Metadata Table */}
               <TabsContent value="sebi-metadata">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Total Files</TableHead>
-                        <TableHead>Workflow ID</TableHead>
-                        <TableHead>Scrape Timestamp</TableHead>
-                        <TableHead>Analysis Timestamp</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sebiMetadataLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(6)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : sebiAnalysisMetadata?.map((meta) => (
-                        <TableRow key={meta.id}>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {meta.id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell>{meta.total_files || 0}</TableCell>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {meta.workflow_id || 'N/A'}
-                            </code>
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(meta.scrape_timestamp)}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(meta.analysis_timestamp)}
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(meta.created_at)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={sebiAnalysisMetadata || []}
+                  loading={sebiMetadataLoading}
+                  error={summaryError}
+                  headers={['ID', 'Total Files', 'Workflow ID', 'Scrape Timestamp', 'Analysis Timestamp', 'Created']}
+                  emptyMessage="No SEBI analysis metadata found"
+                  renderRow={(meta: any) => (
+                    <>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {meta.id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4 text-center">
+                        <Badge variant="secondary">{meta.total_files || 0}</Badge>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {meta.workflow_id ? meta.workflow_id.substring(0, 12) + '...' : 'N/A'}
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(meta.scrape_timestamp)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(meta.analysis_timestamp)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(meta.created_at)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* SEBI Key Clauses Table */}
               <TabsContent value="sebi-clauses">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Document ID</TableHead>
-                        <TableHead>Clause Title</TableHead>
-                        <TableHead>Regulatory Impact</TableHead>
-                        <TableHead>Compliance Level</TableHead>
-                        <TableHead>Effective Date</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sebiClausesLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(7)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : sebiKeyClauses?.map((clause) => (
-                        <TableRow key={clause.id}>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {clause.id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {clause.document_id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{clause.clause_title || 'N/A'}</TableCell>
-                          <TableCell className="max-w-xs truncate">{clause.regulatory_impact || 'N/A'}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{clause.compliance_level || 'N/A'}</Badge>
-                          </TableCell>
-                          <TableCell>{clause.effective_date ? new Date(clause.effective_date).toLocaleDateString() : 'N/A'}</TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(clause.created_at)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={sebiKeyClauses || []}
+                  loading={sebiClausesLoading}
+                  error={summaryError}
+                  headers={['ID', 'Document ID', 'Clause Title', 'Regulatory Impact', 'Compliance Level', 'Effective Date', 'Created']}
+                  emptyMessage="No SEBI key clauses found"
+                  renderRow={(clause: any) => (
+                    <>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {clause.id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {clause.document_id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(clause.clause_title, 40)}
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(clause.regulatory_impact, 50)}
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge variant="outline">{clause.compliance_level || 'N/A'}</Badge>
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {clause.effective_date ? new Date(clause.effective_date).toLocaleDateString() : 'N/A'}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(clause.created_at)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
 
               {/* SEBI Key Metrics Table */}
               <TabsContent value="sebi-metrics">
-                <ScrollArea className="h-[600px] w-full">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Document ID</TableHead>
-                        <TableHead>Metric Type</TableHead>
-                        <TableHead>Metric Value</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Applicable Entities</TableHead>
-                        <TableHead>Reporting Frequency</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sebiMetricsLoading ? (
-                        [...Array(5)].map((_, i) => (
-                          <TableRow key={i}>
-                            {[...Array(8)].map((_, j) => (
-                              <TableCell key={j}>
-                                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : sebiKeyMetrics?.map((metric) => (
-                        <TableRow key={metric.id}>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {metric.id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell>
-                            <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
-                              {metric.document_id?.substring(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{metric.metric_type || 'N/A'}</Badge>
-                          </TableCell>
-                          <TableCell>{metric.metric_value || 'N/A'}</TableCell>
-                          <TableCell className="max-w-xs truncate">{metric.metric_description || 'N/A'}</TableCell>
-                          <TableCell className="max-w-xs truncate">{metric.applicable_entities || 'N/A'}</TableCell>
-                          <TableCell>{metric.reporting_frequency || 'N/A'}</TableCell>
-                          <TableCell className="text-sm text-slate-600 dark:text-slate-400">
-                            {formatDate(metric.created_at)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  data={sebiKeyMetrics || []}
+                  loading={sebiMetricsLoading}
+                  error={summaryError}
+                  headers={['ID', 'Document ID', 'Metric Type', 'Metric Value', 'Description', 'Applicable Entities', 'Reporting Frequency', 'Created']}
+                  emptyMessage="No SEBI key metrics found"
+                  renderRow={(metric: any) => (
+                    <>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {metric.id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <code className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono">
+                          {metric.document_id?.substring(0, 8)}...
+                        </code>
+                      </TableCell>
+                      <TableCell className="p-4">
+                        <Badge variant="outline">{metric.metric_type || 'N/A'}</Badge>
+                      </TableCell>
+                      <TableCell className="p-4 font-medium">
+                        {metric.metric_value || 'N/A'}
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(metric.metric_description, 50)}
+                      </TableCell>
+                      <TableCell className="p-4 max-w-xs">
+                        {truncateText(metric.applicable_entities, 40)}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm">
+                        {metric.reporting_frequency || 'N/A'}
+                      </TableCell>
+                      <TableCell className="p-4 text-sm text-slate-600 dark:text-slate-400">
+                        {formatDate(metric.created_at)}
+                      </TableCell>
+                    </>
+                  )}
+                />
               </TabsContent>
             </Tabs>
           </CardContent>
