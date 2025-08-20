@@ -27,55 +27,55 @@ const AnimatedWorkflowDiagram: React.FC = () => {
 
   const nodes: Node[] = [
     // Start Node
-    { id: 'start', x: 100, y: 200, width: 90, height: 90, type: 'start', label: 'START', color: '#22C55E' },
+    { id: 'start', x: 120, y: 280, width: 110, height: 110, type: 'start', label: 'START', color: '#22C55E' },
     
     // Processing Agents - Better vertical spacing
-    { id: 'web-scraper', x: 300, y: 120, width: 200, height: 120, type: 'agent', 
+    { id: 'web-scraper', x: 350, y: 150, width: 240, height: 140, type: 'agent', 
       label: 'Web Scraping Agent', description: '• Document URLS\n• Document Links\n• Metadata Collection', color: '#3B82F6' },
-    { id: 'doc-processor', x: 300, y: 280, width: 200, height: 120, type: 'agent',
+    { id: 'doc-processor', x: 350, y: 340, width: 240, height: 140, type: 'agent',
       label: 'Document Processing Agent', description: '• OCR Processing\n• Text Extraction\n• Content Validation', color: '#3B82F6' },
-    { id: 'analyzer', x: 300, y: 440, width: 200, height: 120, type: 'agent',
+    { id: 'analyzer', x: 350, y: 530, width: 240, height: 140, type: 'agent',
       label: 'Analysis Agent', description: '• Document Classification\n• AI-Powered Analysis\n• Intelligent Extraction', color: '#3B82F6' },
     
     // Decision Points - Better positioned
-    { id: 'files-downloaded', x: 580, y: 150, width: 120, height: 70, type: 'agent', 
+    { id: 'files-downloaded', x: 680, y: 190, width: 140, height: 80, type: 'agent', 
       label: 'Files Downloaded?', color: '#F97316' },
-    { id: 'text-extracted', x: 580, y: 310, width: 120, height: 70, type: 'agent',
+    { id: 'text-extracted', x: 680, y: 380, width: 140, height: 80, type: 'agent',
       label: 'Text Extracted?', color: '#F97316' },
     
     // Finalization - Centered better
-    { id: 'finalize', x: 700, y: 340, width: 200, height: 120, type: 'finalization',
+    { id: 'finalize', x: 880, y: 410, width: 240, height: 140, type: 'finalization',
       label: 'Finalize & Report', description: '• Generate Reports\n• Compile Results\n• Cleanup', color: '#A855F7' },
     
     // Task Allocation Central Hub
-    { id: 'task-allocation', x: 950, y: 340, width: 160, height: 80, type: 'finalization',
+    { id: 'task-allocation', x: 1180, y: 420, width: 180, height: 100, type: 'finalization',
       label: 'Task Allocation', description: 'Distribution Hub', color: '#EC4899' },
     
-    // Team Allocation Boxes
-    { id: 'finance-team', x: 1200, y: 120, width: 140, height: 60, type: 'data-output',
+    // Team Allocation Boxes - Larger and more spaced
+    { id: 'finance-team', x: 1450, y: 150, width: 180, height: 80, type: 'data-output',
       label: 'Finance', description: 'Financial Compliance', color: '#10B981' },
-    { id: 'executive-team', x: 1200, y: 200, width: 140, height: 60, type: 'data-output',
+    { id: 'executive-team', x: 1450, y: 250, width: 180, height: 80, type: 'data-output',
       label: 'Executive', description: 'Strategic Oversight', color: '#3B82F6' },
-    { id: 'operations-team', x: 1200, y: 280, width: 140, height: 60, type: 'data-output',
+    { id: 'operations-team', x: 1450, y: 350, width: 180, height: 80, type: 'data-output',
       label: 'Operations', description: 'Implementation', color: '#F59E0B' },
-    { id: 'risk-team', x: 1200, y: 360, width: 140, height: 60, type: 'data-output',
+    { id: 'risk-team', x: 1450, y: 450, width: 180, height: 80, type: 'data-output',
       label: 'Risk Management', description: 'Risk Assessment', color: '#EF4444' },
-    { id: 'legal-team', x: 1200, y: 440, width: 140, height: 60, type: 'data-output',
+    { id: 'legal-team', x: 1450, y: 550, width: 180, height: 80, type: 'data-output',
       label: 'Legal & Compliance', description: 'Regulatory Review', color: '#8B5CF6' },
     
     // End Node
-    { id: 'end', x: 1420, y: 290, width: 90, height: 90, type: 'end', label: 'END', color: '#22C55E' },
+    { id: 'end', x: 1700, y: 370, width: 110, height: 110, type: 'end', label: 'END', color: '#22C55E' },
     
     // Data Sources - Left side, better spacing
-    { id: 'sebi-website', x: 50, y: 80, width: 120, height: 70, type: 'data-source', 
+    { id: 'sebi-website', x: 60, y: 100, width: 140, height: 80, type: 'data-source', 
       label: 'SEBI Website', color: '#64748B' },
-    { id: 'pdf-files', x: 50, y: 580, width: 120, height: 70, type: 'data-source',
+    { id: 'pdf-files', x: 60, y: 700, width: 140, height: 80, type: 'data-source',
       label: 'PDF Files', color: '#64748B' },
     
     // Data Outputs - Right side, better spacing
-    { id: 'json-results', x: 580, y: 500, width: 120, height: 70, type: 'data-output',
+    { id: 'json-results', x: 680, y: 600, width: 140, height: 80, type: 'data-output',
       label: 'JSON Results', color: '#64748B' },
-    { id: 'final-report', x: 880, y: 580, width: 120, height: 70, type: 'data-output',
+    { id: 'final-report', x: 1050, y: 700, width: 140, height: 80, type: 'data-output',
       label: 'Final Report', color: '#64748B' }
   ];
 
@@ -365,9 +365,9 @@ const AnimatedWorkflowDiagram: React.FC = () => {
       </div>
       
       {/* Main Diagram Container */}
-      <div className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 px-8 py-6 border-x border-slate-200 min-h-[700px] flex items-center justify-center">
+      <div className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 px-8 py-6 border-x border-slate-200 min-h-[900px] flex items-center justify-center">
         <div className="w-full max-w-7xl">
-          <svg width="1600" height="700" viewBox="0 0 1600 700" className="w-full h-auto">
+          <svg width="1800" height="900" viewBox="0 0 1800 900" className="w-full h-auto">
             {/* Background Pattern */}
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
