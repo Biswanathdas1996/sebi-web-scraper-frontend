@@ -47,12 +47,24 @@ const AnimatedWorkflowDiagram: React.FC = () => {
     { id: 'finalize', x: 700, y: 340, width: 200, height: 120, type: 'finalization',
       label: 'Finalize & Report', description: '• Generate Reports\n• Compile Results\n• Cleanup', color: '#A855F7' },
     
-    // Task Allocation Node
-    { id: 'task-allocation', x: 950, y: 340, width: 200, height: 120, type: 'finalization',
-      label: 'Task Allocation', description: '• Finance Team\n• Executive Team\n• Operations Team\n• Risk Management\n• Legal & Compliance', color: '#EC4899' },
+    // Task Allocation Central Hub
+    { id: 'task-allocation', x: 950, y: 340, width: 160, height: 80, type: 'finalization',
+      label: 'Task Allocation', description: 'Distribution Hub', color: '#EC4899' },
+    
+    // Team Allocation Boxes
+    { id: 'finance-team', x: 1200, y: 120, width: 140, height: 60, type: 'data-output',
+      label: 'Finance', description: 'Financial Compliance', color: '#10B981' },
+    { id: 'executive-team', x: 1200, y: 200, width: 140, height: 60, type: 'data-output',
+      label: 'Executive', description: 'Strategic Oversight', color: '#3B82F6' },
+    { id: 'operations-team', x: 1200, y: 280, width: 140, height: 60, type: 'data-output',
+      label: 'Operations', description: 'Implementation', color: '#F59E0B' },
+    { id: 'risk-team', x: 1200, y: 360, width: 140, height: 60, type: 'data-output',
+      label: 'Risk Management', description: 'Risk Assessment', color: '#EF4444' },
+    { id: 'legal-team', x: 1200, y: 440, width: 140, height: 60, type: 'data-output',
+      label: 'Legal & Compliance', description: 'Regulatory Review', color: '#8B5CF6' },
     
     // End Node
-    { id: 'end', x: 1200, y: 385, width: 90, height: 90, type: 'end', label: 'END', color: '#22C55E' },
+    { id: 'end', x: 1420, y: 290, width: 90, height: 90, type: 'end', label: 'END', color: '#22C55E' },
     
     // Data Sources - Left side, better spacing
     { id: 'sebi-website', x: 50, y: 80, width: 120, height: 70, type: 'data-source', 
@@ -76,7 +88,20 @@ const AnimatedWorkflowDiagram: React.FC = () => {
     { from: 'text-extracted', to: 'analyzer', type: 'success', color: '#22C55E', animated: true },
     { from: 'analyzer', to: 'finalize', type: 'success', color: '#22C55E', animated: true },
     { from: 'finalize', to: 'task-allocation', type: 'success', color: '#22C55E', animated: true },
-    { from: 'task-allocation', to: 'end', type: 'success', color: '#22C55E', animated: true },
+    
+    // Task allocation to teams
+    { from: 'task-allocation', to: 'finance-team', type: 'data', color: '#10B981' },
+    { from: 'task-allocation', to: 'executive-team', type: 'data', color: '#3B82F6' },
+    { from: 'task-allocation', to: 'operations-team', type: 'data', color: '#F59E0B' },
+    { from: 'task-allocation', to: 'risk-team', type: 'data', color: '#EF4444' },
+    { from: 'task-allocation', to: 'legal-team', type: 'data', color: '#8B5CF6' },
+    
+    // Teams to end
+    { from: 'finance-team', to: 'end', type: 'success', color: '#10B981' },
+    { from: 'executive-team', to: 'end', type: 'success', color: '#3B82F6' },
+    { from: 'operations-team', to: 'end', type: 'success', color: '#F59E0B' },
+    { from: 'risk-team', to: 'end', type: 'success', color: '#EF4444' },
+    { from: 'legal-team', to: 'end', type: 'success', color: '#8B5CF6' },
     
     // Data sources
     { from: 'sebi-website', to: 'web-scraper', type: 'data', color: '#94A3B8' },
@@ -90,7 +115,7 @@ const AnimatedWorkflowDiagram: React.FC = () => {
   // Animate flow periodically
   useEffect(() => {
     const interval = setInterval(() => {
-      const successPath = ['start', 'web-scraper', 'files-downloaded', 'doc-processor', 'text-extracted', 'analyzer', 'finalize', 'task-allocation', 'end'];
+      const successPath = ['start', 'web-scraper', 'files-downloaded', 'doc-processor', 'text-extracted', 'analyzer', 'finalize', 'task-allocation', 'finance-team', 'executive-team', 'operations-team', 'risk-team', 'legal-team', 'end'];
       setActiveFlow([]);
       
       successPath.forEach((nodeId, index) => {
@@ -342,7 +367,7 @@ const AnimatedWorkflowDiagram: React.FC = () => {
       {/* Main Diagram Container */}
       <div className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 px-8 py-6 border-x border-slate-200 min-h-[700px] flex items-center justify-center">
         <div className="w-full max-w-7xl">
-          <svg width="1400" height="700" viewBox="0 0 1400 700" className="w-full h-auto">
+          <svg width="1600" height="700" viewBox="0 0 1600 700" className="w-full h-auto">
             {/* Background Pattern */}
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
