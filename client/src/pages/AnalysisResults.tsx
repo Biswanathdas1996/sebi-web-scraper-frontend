@@ -531,7 +531,7 @@ export default function AnalysisResults() {
 
       {/* Document Detail Modal */}
       {selectedDocument && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full my-8">
             <div className="p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-lg">
               <div className="flex items-start justify-between">
