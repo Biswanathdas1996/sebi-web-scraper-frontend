@@ -47,6 +47,13 @@ const navItems = [
     description: "Document Intelligence"
   },
   {
+    icon: FolderOpen,
+    label: "Team Tasks",
+    href: "/team-tasks",
+    color: "from-indigo-500 to-blue-500",
+    description: "Task Management"
+  },
+  {
     icon: Database,
     label: "Database Viewer",
     href: "/database",

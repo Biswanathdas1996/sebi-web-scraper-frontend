@@ -1,0 +1,455 @@
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  Users, 
+  Clock, 
+  AlertCircle, 
+  CheckCircle, 
+  Filter,
+  Search,
+  ArrowRight,
+  FileText,
+  Building,
+  Calendar,
+  Target,
+  Settings
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+
+interface ActionableItem {
+  action_title: string;
+  action_description: string;
+  assigned_team: {
+    id: string;
+    name: string;
+    description: string;
+    type: string;
+  };
+  implementation_timeline: string;
+  responsible_parties: string;
+  compliance_requirements: string;
+  documentation_needed: string;
+  monitoring_mechanism: string;
+  non_compliance_consequences: string;
+}
+
+interface DocumentData {
+  filename: string;
+  department: string;
+  summary: string;
+  actionable_items: ActionableItem[];
+}
+
+interface TeamTasksData {
+  documents: DocumentData[];
+  metadata: {
+    total_files: number;
+    analysis_timestamp: string;
+    scrape_timestamp: string;
+  };
+}
+
+export default function TeamTasks() {
+  const { toast } = useToast();
+  const [data, setData] = useState<TeamTasksData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState<string>("all");
+  const [selectedPriority, setSelectedPriority] = useState<string>("all");
+
+  useEffect(() => {
+    fetchTasksData();
+  }, []);
+
+  const fetchTasksData = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('http://localhost:8000/api/analysis-results');
+      if (response.ok) {
+        const result = await response.json();
+        setData(result.data);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to fetch tasks data from SEBI API",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
+      toast({
+        title: "Connection Error",
+        description: "Unable to connect to SEBI API. Please check if the service is running.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Group all tasks by team
+  const groupTasksByTeam = () => {
+    if (!data) return {};
+    
+    const grouped: Record<string, {
+      team: ActionableItem['assigned_team'];
+      tasks: Array<ActionableItem & { document: DocumentData }>;
+    }> = {};
+
+    data.documents.forEach(doc => {
+      doc.actionable_items.forEach(item => {
+        const teamName = item.assigned_team?.name || 'Unassigned';
+        if (!grouped[teamName]) {
+          grouped[teamName] = {
+            team: item.assigned_team,
+            tasks: []
+          };
+        }
+        grouped[teamName].tasks.push({
+          ...item,
+          document: doc
+        });
+      });
+    });
+
+    return grouped;
+  };
+
+  // Get unique teams for filter
+  const getUniqueTeams = () => {
+    const teams = new Set<string>();
+    if (data) {
+      data.documents.forEach(doc => {
+        doc.actionable_items.forEach(item => {
+          if (item.assigned_team?.name) {
+            teams.add(item.assigned_team.name);
+          }
+        });
+      });
+    }
+    return Array.from(teams);
+  };
+
+  // Filter teams based on search and filters
+  const filteredTeamData = () => {
+    const grouped = groupTasksByTeam();
+    let filtered = Object.entries(grouped);
+
+    // Filter by team
+    if (selectedTeam !== "all") {
+      filtered = filtered.filter(([teamName]) => teamName === selectedTeam);
+    }
+
+    // Filter by search term
+    if (searchTerm) {
+      filtered = filtered.filter(([teamName, teamData]) => 
+        teamName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        teamData.tasks.some(task => 
+          task.action_title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          task.action_description.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+      );
+    }
+
+    return filtered;
+  };
+
+  const getPriorityColor = (timeline: string) => {
+    const lower = timeline.toLowerCase();
+    if (lower.includes('immediately') || lower.includes('urgent')) {
+      return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300 border-red-200 dark:border-red-700";
+    } else if (lower.includes('30') || lower.includes('month')) {
+      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700";
+    }
+    return "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300 border-green-200 dark:border-green-700";
+  };
+
+  const getTeamColor = (teamType: string) => {
+    const colors: Record<string, string> = {
+      'legal_compliance': '#8B5CF6',
+      'operations': '#3B82F6',
+      'risk_management': '#EF4444',
+      'finance': '#10B981',
+      'executive': '#F59E0B'
+    };
+    return colors[teamType] || '#6B7280';
+  };
+
+  if (loading) {
+    return (
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-slate-600 dark:text-slate-400 text-lg">Loading team tasks...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const teamData = filteredTeamData();
+  const totalTasks = teamData.reduce((acc, [, team]) => acc + team.tasks.length, 0);
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 rounded-xl border border-blue-200 dark:border-blue-700/50">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-800 dark:text-white mb-2">Team Task Management</h1>
+            <p className="text-slate-600 dark:text-slate-400">
+              Track and manage regulatory compliance tasks across all teams
+            </p>
+          </div>
+          <div className="text-right">
+            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{totalTasks}</div>
+            <div className="text-sm text-slate-600 dark:text-slate-400">Total Tasks</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <Card className="bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50">
+        <CardContent className="p-6">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
+                <Input
+                  placeholder="Search tasks or teams..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 bg-slate-50 dark:bg-slate-700 border-slate-300 dark:border-slate-600"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Select value={selectedTeam} onValueChange={setSelectedTeam}>
+                <SelectTrigger className="w-48 bg-slate-50 dark:bg-slate-700 border-slate-300 dark:border-slate-600">
+                  <SelectValue placeholder="Filter by team" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Teams</SelectItem>
+                  {getUniqueTeams().map(team => (
+                    <SelectItem key={team} value={team}>{team}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button 
+                variant="outline" 
+                onClick={fetchTasksData}
+                className="border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700"
+              >
+                <ArrowRight className="h-4 w-4 mr-2" />
+                Refresh
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Team Tasks */}
+      <div className="space-y-6">
+        <AnimatePresence>
+          {teamData.map(([teamName, teamInfo], index) => (
+            <motion.div
+              key={teamName}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ delay: index * 0.1 }}
+            >
+              <Card className="bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50 shadow-lg hover:shadow-xl transition-all duration-300">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      {teamInfo.team ? (
+                        <>
+                          <div 
+                            className="w-6 h-6 rounded-full ring-3 ring-white dark:ring-slate-800 shadow-lg" 
+                            style={{ backgroundColor: getTeamColor(teamInfo.team.type) }}
+                          />
+                          <div>
+                            <CardTitle className="text-slate-800 dark:text-white text-xl">{teamInfo.team.name}</CardTitle>
+                            <p className="text-sm text-slate-600 dark:text-slate-400">{teamInfo.team.description}</p>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="w-6 h-6 rounded-full bg-slate-400 ring-3 ring-white dark:ring-slate-800 shadow-lg" />
+                          <CardTitle className="text-slate-800 dark:text-white text-xl">Unassigned Tasks</CardTitle>
+                        </>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge variant="secondary" className="text-sm">
+                        {teamInfo.tasks.length} task{teamInfo.tasks.length !== 1 ? 's' : ''}
+                      </Badge>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {teamInfo.tasks.map((task, taskIndex) => (
+                      <div key={taskIndex} className="p-5 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-colors">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-start gap-3 mb-3">
+                              <div className="flex-1">
+                                <h4 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h4>
+                                <p className="text-sm text-slate-600 dark:text-slate-300 mb-3">{task.action_description}</p>
+                              </div>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                              <div className="flex items-center gap-2">
+                                <Clock className="w-4 h-4 text-slate-500" />
+                                <span className="font-medium text-slate-700 dark:text-slate-300">Timeline:</span>
+                                <Badge variant="outline" className={`text-xs ${getPriorityColor(task.implementation_timeline)}`}>
+                                  {task.implementation_timeline}
+                                </Badge>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Users className="w-4 h-4 text-slate-500" />
+                                <span className="font-medium text-slate-700 dark:text-slate-300">Responsible:</span>
+                                <span className="text-slate-600 dark:text-slate-400">{task.responsible_parties}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <FileText className="w-4 h-4 text-slate-500" />
+                                <span className="font-medium text-slate-700 dark:text-slate-300">Document:</span>
+                                <span className="text-slate-600 dark:text-slate-400 truncate">{task.document.filename.replace('.pdf', '')}</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="ml-4 flex items-center gap-2">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" className="text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                                  <Settings className="h-4 w-4 mr-1" />
+                                  Manage
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 max-w-2xl">
+                                <DialogHeader>
+                                  <DialogTitle className="text-slate-900 dark:text-white">Task Details & Management</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-6">
+                                  <div>
+                                    <h3 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h3>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{task.action_description}</p>
+                                  </div>
+                                  
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Compliance Requirements</label>
+                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.compliance_requirements}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Documentation Needed</label>
+                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.documentation_needed}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Monitoring Mechanism</label>
+                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.monitoring_mechanism}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Non-Compliance Consequences</label>
+                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.non_compliance_consequences}</p>
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-700">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <Building className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                      <span className="font-medium text-blue-800 dark:text-blue-200">Source Document</span>
+                                    </div>
+                                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                                      <strong>File:</strong> {task.document.filename}<br/>
+                                      <strong>Department:</strong> {task.document.department}<br/>
+                                      <strong>Summary:</strong> {task.document.summary}
+                                    </p>
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+
+        {teamData.length === 0 && (
+          <div className="text-center py-16">
+            <div className="p-6 bg-slate-100 dark:bg-slate-800 rounded-full w-fit mx-auto mb-6">
+              <Users className="h-12 w-12 text-slate-400 dark:text-slate-500" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-800 dark:text-white mb-3">No Tasks Found</h3>
+            <p className="text-slate-600 dark:text-slate-400 text-lg mb-6">
+              {searchTerm || selectedTeam !== "all" 
+                ? "Try adjusting your search or filter criteria" 
+                : "No tasks are currently available"}
+            </p>
+            <Button onClick={fetchTasksData} className="bg-blue-600 hover:bg-blue-700">
+              <ArrowRight className="h-4 w-4 mr-2" />
+              Refresh Data
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Summary Stats */}
+      {data && (
+        <Card className="bg-gradient-to-r from-slate-50 to-blue-50 dark:from-slate-800/50 dark:to-blue-900/20 border-slate-200 dark:border-slate-700/50">
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-slate-800 dark:text-white">{data.documents.length}</div>
+                <div className="text-sm text-slate-600 dark:text-slate-400">Documents Processed</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-slate-800 dark:text-white">{totalTasks}</div>
+                <div className="text-sm text-slate-600 dark:text-slate-400">Total Tasks</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-slate-800 dark:text-white">{teamData.length}</div>
+                <div className="text-sm text-slate-600 dark:text-slate-400">Active Teams</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-slate-800 dark:text-white">
+                  {data.metadata.analysis_timestamp ? new Date(data.metadata.analysis_timestamp).toLocaleDateString() : 'N/A'}
+                </div>
+                <div className="text-sm text-slate-600 dark:text-slate-400">Last Analysis</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
