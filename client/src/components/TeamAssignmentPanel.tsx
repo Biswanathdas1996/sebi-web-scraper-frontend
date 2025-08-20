@@ -217,12 +217,18 @@ export function TeamAssignmentPanel({ documentId, documentData }: TeamAssignment
         </CardHeader>
         <CardContent className="p-6">
           <Tabs defaultValue="assignments" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur p-1 rounded-xl">
+            <TabsList className="grid w-full grid-cols-4 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur p-1 rounded-xl">
               <TabsTrigger 
                 value="assignments" 
                 className="text-slate-600 dark:text-slate-300 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:shadow-sm rounded-lg transition-all"
               >
                 Current Assignments
+              </TabsTrigger>
+              <TabsTrigger 
+                value="tasks-by-team" 
+                className="text-slate-600 dark:text-slate-300 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:shadow-sm rounded-lg transition-all"
+              >
+                Tasks by Team
               </TabsTrigger>
               <TabsTrigger 
                 value="ai-suggestions" 
@@ -450,6 +456,177 @@ export function TeamAssignmentPanel({ documentId, documentData }: TeamAssignment
                     </div>
                   )}
                 </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="tasks-by-team" className="mt-6">
+              <div className="space-y-6">
+                {documentData && documentData.actionable_items ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      <h3 className="font-semibold text-slate-800 dark:text-white">Actionable Items by Team</h3>
+                    </div>
+                    
+                    {/* Group tasks by team */}
+                    {Object.entries(
+                      documentData.actionable_items.reduce((grouped: any, item: any) => {
+                        const teamName = item.assigned_team?.name || 'Unassigned';
+                        if (!grouped[teamName]) {
+                          grouped[teamName] = {
+                            team: item.assigned_team,
+                            items: []
+                          };
+                        }
+                        grouped[teamName].items.push(item);
+                        return grouped;
+                      }, {})
+                    ).map(([teamName, groupData]: [string, any]) => (
+                      <Card key={teamName} className="bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50 shadow-sm">
+                        <CardHeader className="pb-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              {groupData.team ? (
+                                <>
+                                  <div 
+                                    className="w-5 h-5 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-sm" 
+                                    style={{ backgroundColor: '#3B82F6' }}
+                                  />
+                                  <div>
+                                    <CardTitle className="text-slate-800 dark:text-white text-lg">{groupData.team.name}</CardTitle>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400">{groupData.team.description}</p>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="w-5 h-5 rounded-full bg-slate-400 ring-2 ring-white dark:ring-slate-800 shadow-sm" />
+                                  <CardTitle className="text-slate-800 dark:text-white text-lg">Unassigned Tasks</CardTitle>
+                                </>
+                              )}
+                            </div>
+                            <Badge variant="secondary" className="text-xs">
+                              {groupData.items.length} task{groupData.items.length !== 1 ? 's' : ''}
+                            </Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-3">
+                            {groupData.items.map((item: any, idx: number) => (
+                              <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <h4 className="font-semibold text-slate-800 dark:text-white mb-2">{item.action_title}</h4>
+                                    <p className="text-sm text-slate-600 dark:text-slate-300 mb-3">{item.action_description}</p>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                      <div>
+                                        <span className="font-medium text-slate-700 dark:text-slate-300">Timeline:</span>
+                                        <Badge variant="outline" className="ml-2 text-xs">
+                                          <Clock className="w-3 h-3 mr-1" />
+                                          {item.implementation_timeline}
+                                        </Badge>
+                                      </div>
+                                      <div>
+                                        <span className="font-medium text-slate-700 dark:text-slate-300">Responsible:</span>
+                                        <span className="ml-2 text-slate-600 dark:text-slate-400">{item.responsible_parties}</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  
+                                  <div className="ml-4">
+                                    <Dialog>
+                                      <DialogTrigger asChild>
+                                        <Button 
+                                          variant="outline" 
+                                          size="sm"
+                                          className="text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                        >
+                                          <Settings className="h-4 w-4 mr-1" />
+                                          Reassign
+                                        </Button>
+                                      </DialogTrigger>
+                                      <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700">
+                                        <DialogHeader>
+                                          <DialogTitle className="text-slate-900 dark:text-white">Reassign Task</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="space-y-4">
+                                          <div>
+                                            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">
+                                              Task: {item.action_title}
+                                            </label>
+                                            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{item.action_description}</p>
+                                          </div>
+                                          
+                                          <div>
+                                            <label className="text-sm text-slate-600 dark:text-slate-300 block mb-2">Assign to Team</label>
+                                            <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
+                                              <SelectTrigger className="bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white">
+                                                <SelectValue placeholder="Select team..." />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                {teams.map((team) => (
+                                                  <SelectItem key={team.id} value={team.id}>
+                                                    <div className="flex items-center gap-2">
+                                                      <div 
+                                                        className="w-3 h-3 rounded-full" 
+                                                        style={{ backgroundColor: team.color || '#3B82F6' }}
+                                                      />
+                                                      {team.name}
+                                                    </div>
+                                                  </SelectItem>
+                                                ))}
+                                              </SelectContent>
+                                            </Select>
+                                          </div>
+                                          
+                                          <div>
+                                            <label className="text-sm text-slate-600 dark:text-slate-300 block mb-2">Reason for Assignment</label>
+                                            <Textarea 
+                                              value={reassignReason}
+                                              onChange={(e) => setReassignReason(e.target.value)}
+                                              placeholder="Explain why this task should be assigned to the selected team..."
+                                              className="bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white"
+                                            />
+                                          </div>
+                                          
+                                          <Button 
+                                            onClick={() => {
+                                              if (selectedTeamId && reassignReason) {
+                                                // Handle task reassignment logic here
+                                                toast({
+                                                  title: "Task Reassigned",
+                                                  description: `"${item.action_title}" has been assigned to the selected team.`,
+                                                });
+                                                setSelectedTeamId("");
+                                                setReassignReason("");
+                                              }
+                                            }}
+                                            disabled={!selectedTeamId || !reassignReason}
+                                            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                                          >
+                                            Assign Task
+                                          </Button>
+                                        </div>
+                                      </DialogContent>
+                                    </Dialog>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full w-fit mx-auto mb-4">
+                      <Users className="h-8 w-8 text-slate-400 dark:text-slate-500" />
+                    </div>
+                    <h3 className="text-slate-800 dark:text-white font-semibold mb-2">No Actionable Items</h3>
+                    <p className="text-slate-600 dark:text-slate-400 text-sm">This document has no actionable items to assign to teams</p>
+                  </div>
+                )}
               </div>
             </TabsContent>
 

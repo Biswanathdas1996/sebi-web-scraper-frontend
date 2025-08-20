@@ -640,13 +640,13 @@ export default function AnalysisResults() {
                               <Target className="w-4 h-4 mr-2 text-blue-600" />
                               {action.action_title}
                             </CardTitle>
-                            {action.assigned_team && (
+                            {(action as any).assigned_team && (
                               <Badge 
                                 variant="secondary" 
                                 className="bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200 dark:from-blue-900/20 dark:to-indigo-900/20 dark:text-blue-300 dark:border-blue-700"
                               >
                                 <Users className="w-3 h-3 mr-1" />
-                                {action.assigned_team.name}
+                                {(action as any).assigned_team.name}
                               </Badge>
                             )}
                           </div>
@@ -655,16 +655,16 @@ export default function AnalysisResults() {
                           <div className="space-y-3">
                             <p className="text-sm text-slate-700">{action.action_description}</p>
                             
-                            {action.assigned_team && (
+                            {(action as any).assigned_team && (
                               <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-700">
                                 <div className="flex items-center gap-2 mb-2">
                                   <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                                   <strong className="text-sm text-blue-800 dark:text-blue-200">Assigned Team</strong>
                                 </div>
                                 <div className="text-sm text-blue-700 dark:text-blue-300">
-                                  <div><strong>{action.assigned_team.name}</strong></div>
+                                  <div><strong>{(action as any).assigned_team.name}</strong></div>
                                   <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                                    {action.assigned_team.description}
+                                    {(action as any).assigned_team.description}
                                   </div>
                                 </div>
                               </div>
@@ -715,7 +715,7 @@ export default function AnalysisResults() {
                 
                 <TabsContent value="teams" className="mt-4">
                   {currentDocumentId ? (
-                    <TeamAssignmentPanel documentId={currentDocumentId} />
+                    <TeamAssignmentPanel documentId={currentDocumentId} documentData={selectedDocument} />
                   ) : (
                     <div className="flex items-center justify-center p-8">
                       <div className="text-center">
