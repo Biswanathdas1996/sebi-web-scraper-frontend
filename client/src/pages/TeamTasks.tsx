@@ -269,187 +269,208 @@ export default function TeamTasks() {
         </CardContent>
       </Card>
 
-      {/* Team Tasks */}
-      <div className="space-y-6">
-        <AnimatePresence>
-          {teamData.map(([teamName, teamInfo], index) => (
-            <motion.div
-              key={teamName}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ delay: index * 0.1 }}
-            >
-              <Card className="bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50 shadow-lg hover:shadow-xl transition-all duration-300">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      {teamInfo.team ? (
-                        <>
-                          <div 
-                            className="w-6 h-6 rounded-full ring-3 ring-white dark:ring-slate-800 shadow-lg" 
-                            style={{ backgroundColor: getTeamColor(teamInfo.team.type) }}
-                          />
-                          <div>
-                            <CardTitle className="text-slate-800 dark:text-white text-xl">{teamInfo.team.name}</CardTitle>
-                            <p className="text-sm text-slate-600 dark:text-slate-400">{teamInfo.team.description}</p>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="w-6 h-6 rounded-full bg-slate-400 ring-3 ring-white dark:ring-slate-800 shadow-lg" />
-                          <CardTitle className="text-slate-800 dark:text-white text-xl">Unassigned Tasks</CardTitle>
-                        </>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge variant="secondary" className="text-sm">
-                        {teamInfo.tasks.length} task{teamInfo.tasks.length !== 1 ? 's' : ''}
-                      </Badge>
-                    </div>
+      {/* Team Tasks - Jira Column Layout */}
+      <div className="overflow-x-auto">
+        <div className="flex gap-6 min-w-max pb-6">
+          <AnimatePresence>
+            {teamData.map(([teamName, teamInfo], index) => (
+              <motion.div
+                key={teamName}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ delay: index * 0.1 }}
+                className="flex-shrink-0 w-80"
+              >
+                {/* Team Column Header */}
+                <div className="bg-gradient-to-r from-white to-slate-50 dark:from-slate-800 dark:to-slate-700 p-4 rounded-t-xl border border-slate-200 dark:border-slate-600">
+                  <div className="flex items-center gap-3 mb-2">
+                    {teamInfo.team ? (
+                      <>
+                        <div 
+                          className="w-5 h-5 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-sm" 
+                          style={{ backgroundColor: getTeamColor(teamInfo.team.type) }}
+                        />
+                        <div className="flex-1">
+                          <h3 className="font-bold text-slate-800 dark:text-white text-lg">{teamInfo.team.name}</h3>
+                          <p className="text-xs text-slate-600 dark:text-slate-400">{teamInfo.team.description}</p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-5 h-5 rounded-full bg-slate-400 ring-2 ring-white dark:ring-slate-800 shadow-sm" />
+                        <h3 className="font-bold text-slate-800 dark:text-white text-lg">Unassigned Tasks</h3>
+                      </>
+                    )}
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
+                  <Badge variant="secondary" className="text-xs">
+                    {teamInfo.tasks.length} task{teamInfo.tasks.length !== 1 ? 's' : ''}
+                  </Badge>
+                </div>
+
+                {/* Task Cards Container */}
+                <div className="bg-slate-50 dark:bg-slate-800/50 border-l border-r border-b border-slate-200 dark:border-slate-600 rounded-b-xl min-h-[400px] max-h-[600px] overflow-y-auto">
+                  <div className="p-3 space-y-3">
                     {teamInfo.tasks.map((task, taskIndex) => (
-                      <div key={taskIndex} className="p-5 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-colors">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-start gap-3 mb-3">
-                              <div className="flex-1">
-                                <h4 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h4>
-                                <p className="text-sm text-slate-600 dark:text-slate-300 mb-3">{task.action_description}</p>
-                              </div>
-                            </div>
-                            
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-                              <div className="flex items-center gap-2">
-                                <Clock className="w-4 h-4 text-slate-500" />
-                                <span className="font-medium text-slate-700 dark:text-slate-300">Timeline:</span>
-                                <Badge variant="outline" className={`text-xs ${getPriorityColor(task.implementation_timeline)}`}>
-                                  {task.implementation_timeline}
-                                </Badge>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Users className="w-4 h-4 text-slate-500" />
-                                <span className="font-medium text-slate-700 dark:text-slate-300">Responsible:</span>
-                                <span className="text-slate-600 dark:text-slate-400">{task.responsible_parties}</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <FileText className="w-4 h-4 text-slate-500" />
-                                <span className="font-medium text-slate-700 dark:text-slate-300">Document:</span>
-                                {(task.document as any).original_metadata?.source_url ? (
-                                  <a 
-                                    href={(task.document as any).original_metadata.source_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline truncate inline-flex items-center gap-1"
-                                  >
-                                    {task.document.filename.replace('.pdf', '')}
-                                    <ExternalLink className="w-3 h-3 flex-shrink-0" />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-600 dark:text-slate-400 truncate">{task.document.filename.replace('.pdf', '')}</span>
-                                )}
-                              </div>
+                      <motion.div
+                        key={taskIndex}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: taskIndex * 0.05 }}
+                        className="bg-white dark:bg-slate-700 rounded-lg border border-slate-200 dark:border-slate-600 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
+                      >
+                        <div className="p-4">
+                          {/* Task Title & Description */}
+                          <div className="mb-3">
+                            <h4 className="font-semibold text-slate-800 dark:text-white text-sm mb-2 line-clamp-2">
+                              {task.action_title}
+                            </h4>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3">
+                              {task.action_description}
+                            </p>
+                          </div>
+
+                          {/* Priority Badge */}
+                          <div className="mb-3">
+                            <Badge variant="outline" className={`text-xs ${getPriorityColor(task.implementation_timeline)}`}>
+                              {task.implementation_timeline}
+                            </Badge>
+                          </div>
+
+                          {/* Document Link */}
+                          <div className="mb-3 text-xs">
+                            <div className="flex items-center gap-2">
+                              <FileText className="w-3 h-3 text-slate-500 flex-shrink-0" />
+                              {(task.document as any).original_metadata?.source_url ? (
+                                <a 
+                                  href={(task.document as any).original_metadata.source_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline truncate inline-flex items-center gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {task.document.filename.replace('.pdf', '')}
+                                  <ExternalLink className="w-2.5 h-2.5 flex-shrink-0" />
+                                </a>
+                              ) : (
+                                <span className="text-slate-600 dark:text-slate-400 truncate">{task.document.filename.replace('.pdf', '')}</span>
+                              )}
                             </div>
                           </div>
-                          
-                          <div className="ml-4 flex items-center gap-2">
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" className="text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                                  <Settings className="h-4 w-4 mr-1" />
-                                  Manage
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 max-w-2xl">
-                                <DialogHeader>
-                                  <DialogTitle className="text-slate-900 dark:text-white">Task Details & Management</DialogTitle>
-                                </DialogHeader>
-                                <div className="space-y-6">
-                                  <div>
-                                    <h3 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h3>
-                                    <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{task.action_description}</p>
-                                  </div>
-                                  
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Compliance Requirements</label>
-                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.compliance_requirements}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Documentation Needed</label>
-                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.documentation_needed}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Monitoring Mechanism</label>
-                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.monitoring_mechanism}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Non-Compliance Consequences</label>
-                                      <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.non_compliance_consequences}</p>
-                                    </div>
-                                  </div>
 
-                                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-700">
-                                    <div className="flex items-center gap-2 mb-2">
-                                      <Building className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                                      <span className="font-medium text-blue-800 dark:text-blue-200">Source Document</span>
-                                    </div>
-                                    <div className="text-sm text-blue-700 dark:text-blue-300 space-y-2">
-                                      <div>
-                                        <strong>File:</strong> 
-                                        {(task.document as any).original_metadata?.source_url ? (
-                                          <a 
-                                            href={(task.document as any).original_metadata.source_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline inline-flex items-center gap-1"
-                                          >
-                                            {task.document.filename}
-                                            <ExternalLink className="w-3 h-3" />
-                                          </a>
-                                        ) : (
-                                          <span className="ml-2">{task.document.filename}</span>
-                                        )}
-                                      </div>
-                                      <div><strong>Department:</strong> {task.document.department}</div>
-                                      <div><strong>Summary:</strong> {task.document.summary}</div>
-                                    </div>
+                          {/* Responsible Party */}
+                          <div className="mb-3 text-xs">
+                            <div className="flex items-center gap-2">
+                              <Users className="w-3 h-3 text-slate-500 flex-shrink-0" />
+                              <span className="text-slate-600 dark:text-slate-400 truncate">{task.responsible_parties}</span>
+                            </div>
+                          </div>
+
+                          {/* Manage Button */}
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="w-full text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-xs h-7"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <Settings className="h-3 w-3 mr-1" />
+                                View Details
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 max-w-2xl">
+                              <DialogHeader>
+                                <DialogTitle className="text-slate-900 dark:text-white">Task Details & Management</DialogTitle>
+                              </DialogHeader>
+                              <div className="space-y-6">
+                                <div>
+                                  <h3 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h3>
+                                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{task.action_description}</p>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div>
+                                    <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Compliance Requirements</label>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.compliance_requirements}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Documentation Needed</label>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.documentation_needed}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Monitoring Mechanism</label>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.monitoring_mechanism}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block mb-2">Non-Compliance Consequences</label>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">{task.non_compliance_consequences}</p>
                                   </div>
                                 </div>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))}
-        </AnimatePresence>
 
-        {teamData.length === 0 && (
-          <div className="text-center py-16">
-            <div className="p-6 bg-slate-100 dark:bg-slate-800 rounded-full w-fit mx-auto mb-6">
-              <Users className="h-12 w-12 text-slate-400 dark:text-slate-500" />
-            </div>
-            <h3 className="text-xl font-semibold text-slate-800 dark:text-white mb-3">No Tasks Found</h3>
-            <p className="text-slate-600 dark:text-slate-400 text-lg mb-6">
-              {searchTerm || selectedTeam !== "all" 
-                ? "Try adjusting your search or filter criteria" 
-                : "No tasks are currently available"}
-            </p>
-            <Button onClick={fetchTasksData} className="bg-blue-600 hover:bg-blue-700">
-              <ArrowRight className="h-4 w-4 mr-2" />
-              Refresh Data
-            </Button>
-          </div>
-        )}
+                                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-700">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <Building className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                    <span className="font-medium text-blue-800 dark:text-blue-200">Source Document</span>
+                                  </div>
+                                  <div className="text-sm text-blue-700 dark:text-blue-300 space-y-2">
+                                    <div>
+                                      <strong>File:</strong> 
+                                      {(task.document as any).original_metadata?.source_url ? (
+                                        <a 
+                                          href={(task.document as any).original_metadata.source_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline inline-flex items-center gap-1"
+                                        >
+                                          {task.document.filename}
+                                          <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                      ) : (
+                                        <span className="ml-2">{task.document.filename}</span>
+                                      )}
+                                    </div>
+                                    <div><strong>Department:</strong> {task.document.department}</div>
+                                    <div><strong>Summary:</strong> {task.document.summary}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                      </motion.div>
+                    ))}
+                    
+                    {teamInfo.tasks.length === 0 && (
+                      <div className="text-center py-8">
+                        <div className="text-slate-400 dark:text-slate-500 text-sm">No tasks assigned</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
       </div>
+
+      {teamData.length === 0 && (
+        <div className="text-center py-16">
+          <div className="p-6 bg-slate-100 dark:bg-slate-800 rounded-full w-fit mx-auto mb-6">
+            <Users className="h-12 w-12 text-slate-400 dark:text-slate-500" />
+          </div>
+          <h3 className="text-xl font-semibold text-slate-800 dark:text-white mb-3">No Tasks Found</h3>
+          <p className="text-slate-600 dark:text-slate-400 text-lg mb-6">
+            {searchTerm || selectedTeam !== "all" 
+              ? "Try adjusting your search or filter criteria" 
+              : "No tasks are currently available"}
+          </p>
+          <Button onClick={fetchTasksData} className="bg-blue-600 hover:bg-blue-700">
+            <ArrowRight className="h-4 w-4 mr-2" />
+            Refresh Data
+          </Button>
+        </div>
+      )}
 
       {/* Summary Stats */}
       {data && (
