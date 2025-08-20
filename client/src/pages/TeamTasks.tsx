@@ -198,17 +198,17 @@ export default function TeamTasks() {
 
   // Get all available teams for reassignment
   const getAllTeams = () => {
-    const teams = new Set<ActionableItem['assigned_team']>();
+    const teamsMap = new Map<string, ActionableItem['assigned_team']>();
     if (data) {
       data.documents.forEach(doc => {
         doc.actionable_items.forEach(item => {
-          if (item.assigned_team) {
-            teams.add(item.assigned_team);
+          if (item.assigned_team && item.assigned_team.id) {
+            teamsMap.set(item.assigned_team.id, item.assigned_team);
           }
         });
       });
     }
-    return Array.from(teams);
+    return Array.from(teamsMap.values());
   };
 
   // Handle team reassignment
