@@ -44,11 +44,15 @@ const AnimatedWorkflowDiagram: React.FC = () => {
       label: 'Text Extracted?', color: '#F97316' },
     
     // Finalization - Centered better
-    { id: 'finalize', x: 780, y: 340, width: 200, height: 120, type: 'finalization',
+    { id: 'finalize', x: 700, y: 340, width: 200, height: 120, type: 'finalization',
       label: 'Finalize & Report', description: '• Generate Reports\n• Compile Results\n• Cleanup', color: '#A855F7' },
     
+    // Task Allocation Node
+    { id: 'task-allocation', x: 950, y: 340, width: 200, height: 120, type: 'finalization',
+      label: 'Task Allocation', description: '• Finance Team\n• Executive Team\n• Operations Team\n• Risk Management\n• Legal & Compliance', color: '#EC4899' },
+    
     // End Node
-    { id: 'end', x: 1050, y: 385, width: 90, height: 90, type: 'end', label: 'END', color: '#22C55E' },
+    { id: 'end', x: 1200, y: 385, width: 90, height: 90, type: 'end', label: 'END', color: '#22C55E' },
     
     // Data Sources - Left side, better spacing
     { id: 'sebi-website', x: 50, y: 80, width: 120, height: 70, type: 'data-source', 
@@ -71,7 +75,8 @@ const AnimatedWorkflowDiagram: React.FC = () => {
     { from: 'doc-processor', to: 'text-extracted', type: 'success', color: '#22C55E', animated: true },
     { from: 'text-extracted', to: 'analyzer', type: 'success', color: '#22C55E', animated: true },
     { from: 'analyzer', to: 'finalize', type: 'success', color: '#22C55E', animated: true },
-    { from: 'finalize', to: 'end', type: 'success', color: '#22C55E', animated: true },
+    { from: 'finalize', to: 'task-allocation', type: 'success', color: '#22C55E', animated: true },
+    { from: 'task-allocation', to: 'end', type: 'success', color: '#22C55E', animated: true },
     
     // Data sources
     { from: 'sebi-website', to: 'web-scraper', type: 'data', color: '#94A3B8' },
@@ -85,7 +90,7 @@ const AnimatedWorkflowDiagram: React.FC = () => {
   // Animate flow periodically
   useEffect(() => {
     const interval = setInterval(() => {
-      const successPath = ['start', 'web-scraper', 'files-downloaded', 'doc-processor', 'text-extracted', 'analyzer', 'finalize', 'end'];
+      const successPath = ['start', 'web-scraper', 'files-downloaded', 'doc-processor', 'text-extracted', 'analyzer', 'finalize', 'task-allocation', 'end'];
       setActiveFlow([]);
       
       successPath.forEach((nodeId, index) => {
@@ -337,7 +342,7 @@ const AnimatedWorkflowDiagram: React.FC = () => {
       {/* Main Diagram Container */}
       <div className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 px-8 py-6 border-x border-slate-200 min-h-[700px] flex items-center justify-center">
         <div className="w-full max-w-7xl">
-          <svg width="1200" height="700" viewBox="0 0 1200 700" className="w-full h-auto">
+          <svg width="1400" height="700" viewBox="0 0 1400 700" className="w-full h-auto">
             {/* Background Pattern */}
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
