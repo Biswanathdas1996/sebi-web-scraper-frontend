@@ -76,6 +76,7 @@ export default function TeamTasks() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedTeam, setSelectedTeam] = useState<string>("all");
   const [selectedPriority, setSelectedPriority] = useState<string>("all");
+  const [reassignLoading, setReassignLoading] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTasksData();
@@ -193,6 +194,66 @@ export default function TeamTasks() {
       'executive': '#F59E0B'
     };
     return colors[teamType] || '#6B7280';
+  };
+
+  // Get all available teams for reassignment
+  const getAllTeams = () => {
+    const teams = new Set<ActionableItem['assigned_team']>();
+    if (data) {
+      data.documents.forEach(doc => {
+        doc.actionable_items.forEach(item => {
+          if (item.assigned_team) {
+            teams.add(item.assigned_team);
+          }
+        });
+      });
+    }
+    return Array.from(teams);
+  };
+
+  // Handle team reassignment
+  const handleReassignment = async (task: ActionableItem & { document: DocumentData }, newTeamId: string) => {
+    const taskKey = `${task.document.filename}-${task.action_title}`;
+    setReassignLoading(taskKey);
+    
+    try {
+      // Simulate API call - in real app, this would update the backend
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Update local state
+      if (data) {
+        const updatedData = { ...data };
+        updatedData.documents = updatedData.documents.map(doc => {
+          if (doc.filename === task.document.filename) {
+            return {
+              ...doc,
+              actionable_items: doc.actionable_items.map(item => {
+                if (item.action_title === task.action_title) {
+                  const newTeam = getAllTeams().find(team => team.id === newTeamId);
+                  return { ...item, assigned_team: newTeam || item.assigned_team };
+                }
+                return item;
+              })
+            };
+          }
+          return doc;
+        });
+        setData(updatedData);
+      }
+
+      toast({
+        title: "Task Reassigned",
+        description: "Task has been successfully reassigned to the new team.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reassign task. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setReassignLoading(null);
+    }
   };
 
   if (loading) {
@@ -387,6 +448,53 @@ export default function TeamTasks() {
                                 <div>
                                   <h3 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h3>
                                   <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{task.action_description}</p>
+                                </div>
+
+                                {/* Team Reassignment Section */}
+                                <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+                                  <div className="flex items-center gap-2 mb-3">
+                                    <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                                    <span className="font-medium text-amber-800 dark:text-amber-200">Team Assignment</span>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm text-amber-700 dark:text-amber-300">Currently assigned to:</span>
+                                      <div className="flex items-center gap-2">
+                                        <div 
+                                          className="w-3 h-3 rounded-full" 
+                                          style={{ backgroundColor: getTeamColor(task.assigned_team?.type || '') }}
+                                        />
+                                        <span className="font-medium text-amber-800 dark:text-amber-200">{task.assigned_team?.name || 'Unassigned'}</span>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm text-amber-700 dark:text-amber-300">Reassign to:</span>
+                                      <Select 
+                                        onValueChange={(value) => handleReassignment(task, value)}
+                                        disabled={reassignLoading === `${task.document.filename}-${task.action_title}`}
+                                      >
+                                        <SelectTrigger className="w-48 h-8 text-xs bg-white dark:bg-slate-800 border-amber-300 dark:border-amber-600">
+                                          <SelectValue placeholder="Select team..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {getAllTeams().map(team => (
+                                            <SelectItem key={team.id} value={team.id}>
+                                              <div className="flex items-center gap-2">
+                                                <div 
+                                                  className="w-3 h-3 rounded-full" 
+                                                  style={{ backgroundColor: getTeamColor(team.type) }}
+                                                />
+                                                {team.name}
+                                              </div>
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      {reassignLoading === `${task.document.filename}-${task.action_title}` && (
+                                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-amber-600"></div>
+                                      )}
+                                    </div>
+                                  </div>
                                 </div>
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
