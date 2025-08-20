@@ -424,16 +424,7 @@ export default function TeamTasks() {
                             </div>
                           </div>
 
-                          {/* Circular Number */}
-                          {(task.document as any).original_metadata?.circular_number && (
-                            <div className="mb-3 text-xs">
-                              <div className="flex items-center gap-2">
-                                <Badge variant="secondary" className="text-xs bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700">
-                                  {(task.document as any).original_metadata.circular_number}
-                                </Badge>
-                              </div>
-                            </div>
-                          )}
+                          
 
                           {/* Responsible Party */}
                           <div className="mb-3 text-xs">
