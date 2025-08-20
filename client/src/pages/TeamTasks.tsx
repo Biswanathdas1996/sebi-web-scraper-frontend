@@ -398,7 +398,7 @@ export default function TeamTasks() {
                             </Badge>
                             {(task.document as any).original_metadata?.circular_number && (
                               <Badge variant="secondary" className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700">
-                                {(task.document as any).original_metadata.circular_number}
+                                {(task.document as any).original_metadata.circular_number.split('/').pop() || (task.document as any).original_metadata.circular_number}
                               </Badge>
                             )}
                           </div>
