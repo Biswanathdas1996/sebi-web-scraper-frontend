@@ -12,7 +12,8 @@ import {
   Building,
   Calendar,
   Target,
-  Settings
+  Settings,
+  ExternalLink
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -337,7 +338,19 @@ export default function TeamTasks() {
                               <div className="flex items-center gap-2">
                                 <FileText className="w-4 h-4 text-slate-500" />
                                 <span className="font-medium text-slate-700 dark:text-slate-300">Document:</span>
-                                <span className="text-slate-600 dark:text-slate-400 truncate">{task.document.filename.replace('.pdf', '')}</span>
+                                {(task.document as any).original_metadata?.source_url ? (
+                                  <a 
+                                    href={(task.document as any).original_metadata.source_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline truncate inline-flex items-center gap-1"
+                                  >
+                                    {task.document.filename.replace('.pdf', '')}
+                                    <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                                  </a>
+                                ) : (
+                                  <span className="text-slate-600 dark:text-slate-400 truncate">{task.document.filename.replace('.pdf', '')}</span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -384,11 +397,26 @@ export default function TeamTasks() {
                                       <Building className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                                       <span className="font-medium text-blue-800 dark:text-blue-200">Source Document</span>
                                     </div>
-                                    <p className="text-sm text-blue-700 dark:text-blue-300">
-                                      <strong>File:</strong> {task.document.filename}<br/>
-                                      <strong>Department:</strong> {task.document.department}<br/>
-                                      <strong>Summary:</strong> {task.document.summary}
-                                    </p>
+                                    <div className="text-sm text-blue-700 dark:text-blue-300 space-y-2">
+                                      <div>
+                                        <strong>File:</strong> 
+                                        {(task.document as any).original_metadata?.source_url ? (
+                                          <a 
+                                            href={(task.document as any).original_metadata.source_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline inline-flex items-center gap-1"
+                                          >
+                                            {task.document.filename}
+                                            <ExternalLink className="w-3 h-3" />
+                                          </a>
+                                        ) : (
+                                          <span className="ml-2">{task.document.filename}</span>
+                                        )}
+                                      </div>
+                                      <div><strong>Department:</strong> {task.document.department}</div>
+                                      <div><strong>Summary:</strong> {task.document.summary}</div>
+                                    </div>
                                   </div>
                                 </div>
                               </DialogContent>
