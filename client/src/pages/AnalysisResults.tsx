@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { sebiApi } from "@/lib/api";
@@ -9,8 +9,11 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { TeamAssignmentPanel } from "@/components/TeamAssignmentPanel";
 import { useCreateDocument } from "@/hooks/useTeamAssignments";
+import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft, 
   FileText, 
@@ -34,7 +37,10 @@ import {
   CheckCircle,
   Send,
   Eye,
-  X
+  X,
+  MessageCircle,
+  Brain,
+  Loader2
 } from "lucide-react";
 
 interface AnalysisDocument {
@@ -88,13 +94,36 @@ interface AnalysisResponse {
   documents: AnalysisDocument[];
 }
 
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
+interface SebiCircularResponse {
+  circular_number: string;
+  circular_date: string;
+  title: string;
+  content: string;
+  url: string;
+}
+
 export default function AnalysisResults() {
   const [selectedDocument, setSelectedDocument] = useState<AnalysisDocument | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [currentDocumentId, setCurrentDocumentId] = useState<string | null>(null);
   
+  // Chat state
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isChatLoading, setIsChatLoading] = useState(false);
+  const [sebiContext, setSebiContext] = useState<SebiCircularResponse | null>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  
   const createDocument = useCreateDocument();
+  const { toast } = useToast();
 
   const { data: analysisData, isLoading, refetch } = useQuery({
     queryKey: ["/api/analysis-results"],
@@ -185,6 +214,125 @@ export default function AnalysisResults() {
       case 'recommended': return 'bg-yellow-100 text-yellow-800';
       case 'optional': return 'bg-blue-100 text-blue-800';
       default: return 'bg-slate-100 text-slate-800';
+    }
+  };
+
+  // Chat functionality
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages]);
+
+  const fetchSebiContext = async (query: string) => {
+    try {
+      // Extract SEBI circular reference from query if mentioned
+      const sebiRefMatch = query.match(/SEBI\/[A-Z\/0-9]+/i);
+      
+      if (sebiRefMatch) {
+        const sebiRef = sebiRefMatch[0];
+        const response = await fetch(`http://localhost:8000/api/sebi-circular?sebi_circular_ref=${sebiRef}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          setSebiContext(data);
+          return data;
+        }
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Error fetching SEBI context:', error);
+      return null;
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!chatInput.trim()) return;
+
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: chatInput,
+      timestamp: new Date()
+    };
+
+    setChatMessages(prev => [...prev, userMessage]);
+    setChatInput("");
+    setIsChatLoading(true);
+
+    try {
+      // Fetch SEBI context if applicable
+      const context = await fetchSebiContext(chatInput);
+      
+      // Generate AI response based on context
+      let assistantContent = "";
+      
+      if (context) {
+        assistantContent = `Based on the SEBI circular ${context.circular_number} dated ${context.circular_date}:\n\n${context.title}\n\n`;
+        
+        // Simple response generation based on the query and context
+        if (chatInput.toLowerCase().includes('summary')) {
+          assistantContent += `Summary: This circular provides guidance on ${context.title.toLowerCase()}. For detailed information, please refer to the full document.`;
+        } else if (chatInput.toLowerCase().includes('compliance')) {
+          assistantContent += `Compliance Requirements: Please review the specific compliance requirements outlined in this circular. Key focus areas include adherence to the guidelines mentioned in the document.`;
+        } else if (chatInput.toLowerCase().includes('deadline') || chatInput.toLowerCase().includes('timeline')) {
+          assistantContent += `Timeline Information: Please refer to the circular for specific implementation timelines and deadlines mentioned in the document.`;
+        } else {
+          assistantContent += `This circular addresses ${context.title}. For specific details about your query, please review the complete document content.`;
+        }
+      } else {
+        // Provide general assistance when no specific SEBI context is found
+        if (chatInput.toLowerCase().includes('help')) {
+          assistantContent = "I can help you with SEBI circular queries. Please provide a SEBI circular reference (e.g., SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118) for specific information.";
+        } else {
+          assistantContent = `I understand you're asking about: "${chatInput}". Please provide a specific SEBI circular reference for detailed information, or let me know how I can assist you with regulatory compliance matters.`;
+        }
+      }
+
+      const assistantMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: assistantContent,
+        timestamp: new Date()
+      };
+
+      setChatMessages(prev => [...prev, assistantMessage]);
+      
+      if (context) {
+        toast({
+          title: "Context Loaded",
+          description: `Found information for ${context.circular_number}`,
+        });
+      }
+      
+    } catch (error) {
+      console.error('Error generating response:', error);
+      const errorMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: "I'm sorry, I encountered an error while processing your request. Please try again.",
+        timestamp: new Date()
+      };
+      setChatMessages(prev => [...prev, errorMessage]);
+      
+      toast({
+        title: "Error",
+        description: "Failed to process your message. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsChatLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
     }
   };
 
@@ -555,12 +703,16 @@ export default function AnalysisResults() {
             
             <div className="p-6">
               <Tabs defaultValue="summary" className="w-full">
-                <TabsList className="grid w-full grid-cols-5">
+                <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="summary">Summary</TabsTrigger>
                   <TabsTrigger value="clauses">Key Clauses</TabsTrigger>
                   <TabsTrigger value="actions">Actions</TabsTrigger>
                   <TabsTrigger value="teams">Teams</TabsTrigger>
                   <TabsTrigger value="metrics">Metrics</TabsTrigger>
+                  <TabsTrigger value="ai-chat">
+                    <MessageCircle className="w-4 h-4 mr-1" />
+                    AI Chat
+                  </TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="summary" className="mt-4 space-y-4">
@@ -757,6 +909,96 @@ export default function AnalysisResults() {
                           </CardContent>
                         </Card>
                       ))
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="ai-chat" className="mt-4">
+                  <div className="h-96 flex flex-col">
+                    <div className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 rounded-lg border">
+                      <ScrollArea className="h-full p-4">
+                        {chatMessages.length === 0 ? (
+                          <div className="text-center py-8">
+                            <Brain className="w-12 h-12 mx-auto mb-4 text-blue-500" />
+                            <h3 className="font-semibold mb-2 text-slate-700 dark:text-slate-300">AI Assistant</h3>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                              Ask me about SEBI regulations, compliance requirements, or this document.
+                              <br />
+                              <span className="text-xs">Provide SEBI circular references for specific context (e.g., SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118)</span>
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            {chatMessages.map((message) => (
+                              <div
+                                key={message.id}
+                                className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                              >
+                                <div
+                                  className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                                    message.role === 'user'
+                                      ? 'bg-blue-500 text-white'
+                                      : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 shadow-sm border'
+                                  }`}
+                                >
+                                  <div className="text-sm whitespace-pre-wrap">{message.content}</div>
+                                  <div className={`text-xs mt-1 ${
+                                    message.role === 'user' ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'
+                                  }`}>
+                                    {message.timestamp.toLocaleTimeString()}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                            {isChatLoading && (
+                              <div className="flex justify-start">
+                                <div className="bg-white dark:bg-slate-700 rounded-lg px-4 py-2 shadow-sm border">
+                                  <div className="flex items-center space-x-2">
+                                    <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                                    <span className="text-sm text-slate-500 dark:text-slate-400">Thinking...</span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            <div ref={chatEndRef} />
+                          </div>
+                        )}
+                      </ScrollArea>
+                    </div>
+                    
+                    <div className="mt-4 flex space-x-2">
+                      <Textarea
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        placeholder="Ask about SEBI regulations, compliance, or this document..."
+                        className="flex-1 resize-none"
+                        rows={2}
+                        disabled={isChatLoading}
+                      />
+                      <Button
+                        onClick={handleSendMessage}
+                        disabled={!chatInput.trim() || isChatLoading}
+                        className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600"
+                      >
+                        {isChatLoading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
+                    
+                    {sebiContext && (
+                      <div className="mt-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                        <div className="flex items-center space-x-2">
+                          <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
+                          <span className="text-sm font-medium text-green-800 dark:text-green-200">Context Loaded</span>
+                        </div>
+                        <div className="text-xs text-green-700 dark:text-green-300 mt-1">
+                          Using information from {sebiContext.circular_number} - {sebiContext.title}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </TabsContent>
