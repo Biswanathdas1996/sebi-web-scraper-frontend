@@ -263,11 +263,14 @@ export default function AnalysisResults() {
     setIsChatLoading(true);
 
     try {
-      // Extract SEBI circular reference from query, or use default
+      // Extract SEBI circular reference from query, or use currently opened document, or fallback to default
       const sebiRefMatch = currentQuery.match(/SEBI\/[A-Z\/0-9]+/i);
-      const sebiRef = sebiRefMatch ? sebiRefMatch[0] : "SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118";
+      const sebiRef = sebiRefMatch 
+        ? sebiRefMatch[0] 
+        : selectedDocument?.original_metadata?.circular_number 
+        || "SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118";
       
-      console.log('Using SEBI Reference:', sebiRef);
+      console.log('Using SEBI Reference:', sebiRef, 'from document:', selectedDocument?.original_metadata?.circular_number);
       
       // First, fetch context for UI indication
       try {
@@ -301,7 +304,7 @@ export default function AnalysisResults() {
       
       toast({
         title: "AI Response Generated",
-        description: `Generated detailed response using ${sebiRef}`,
+        description: `Generated detailed response using ${sebiRef}${selectedDocument ? ' (from current document)' : ''}`,
       });
       
     } catch (error) {
@@ -633,7 +636,11 @@ export default function AnalysisResults() {
                         variant="outline" 
                         size="sm" 
                         className="w-full bg-white/80 dark:bg-slate-800/80 backdrop-blur border-white/30 dark:border-slate-700/50 hover:bg-gradient-to-r hover:from-blue-500 hover:to-purple-500 hover:text-white transition-all duration-300"
-                        onClick={() => setSelectedDocument(document)}
+                        onClick={() => {
+                          setSelectedDocument(document);
+                          setChatMessages([]); // Clear chat when switching documents
+                          setSebiContext(null); // Clear context
+                        }}
                       >
                         <FileText className="w-4 h-4 mr-2" />
                         View Full Analysis
@@ -690,7 +697,11 @@ export default function AnalysisResults() {
                     <Badge variant="outline">{selectedDocument.original_metadata.circular_number}</Badge>
                   </div>
                 </div>
-                <Button variant="outline" onClick={() => setSelectedDocument(null)}>
+                <Button variant="outline" onClick={() => {
+                  setSelectedDocument(null);
+                  setChatMessages([]); // Clear chat when closing document
+                  setSebiContext(null); // Clear context
+                }}>
                   Close
                 </Button>
               </div>
@@ -924,10 +935,12 @@ export default function AnalysisResults() {
                               </p>
                               <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800/50">
                                 <p className="text-xs text-blue-700 dark:text-blue-300 font-medium">
-                                  Default Context: SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118
+                                  Active Context: {selectedDocument?.original_metadata?.circular_number || "SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118"}
                                 </p>
                                 <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                                  Provide a different SEBI reference to analyze other circulars
+                                  {selectedDocument 
+                                    ? "Analyzing the currently opened document" 
+                                    : "Provide a SEBI reference to analyze specific circulars"}
                                 </p>
                               </div>
                             </div>
