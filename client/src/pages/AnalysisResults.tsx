@@ -913,14 +913,24 @@ export default function AnalysisResults() {
                     <div className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 rounded-lg border">
                       <ScrollArea className="h-full p-3">
                         {chatMessages.length === 0 ? (
-                          <div className="text-center py-6">
-                            <Brain className="w-10 h-10 mx-auto mb-3 text-blue-500" />
-                            <h3 className="font-semibold mb-2 text-slate-700 dark:text-slate-300">AI Assistant</h3>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                              Ask me about SEBI regulations, compliance requirements, or this document.
-                              <br />
-                              <span className="text-xs">Will automatically use SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118 as context unless you specify a different reference</span>
-                            </p>
+                          <div className="text-center py-8">
+                            <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                              <Brain className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <h3 className="text-lg font-semibold mb-3 text-slate-800 dark:text-slate-200">SEBI Regulatory Assistant</h3>
+                            <div className="max-w-md mx-auto space-y-2">
+                              <p className="text-sm text-slate-600 dark:text-slate-300">
+                                Get comprehensive analysis of SEBI circulars, compliance requirements, and regulatory insights
+                              </p>
+                              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800/50">
+                                <p className="text-xs text-blue-700 dark:text-blue-300 font-medium">
+                                  Default Context: SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118
+                                </p>
+                                <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                                  Provide a different SEBI reference to analyze other circulars
+                                </p>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <div className="space-y-3">
@@ -930,34 +940,57 @@ export default function AnalysisResults() {
                                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                               >
                                 <div
-                                  className={`max-w-xs lg:max-w-lg px-3 py-2 rounded-lg ${
+                                  className={`max-w-2xl px-4 py-3 rounded-xl ${
                                     message.role === 'user'
-                                      ? 'bg-blue-500 text-white'
-                                      : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 shadow-sm border'
+                                      ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg'
+                                      : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-lg border border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
-                                  <div className="text-sm whitespace-pre-wrap">{message.content}</div>
-                                  <div className={`text-xs mt-1 ${
+                                  <div className={`text-sm leading-relaxed ${message.role === 'assistant' ? 'prose prose-sm dark:prose-invert max-w-none' : ''}`}>
+                                    {message.role === 'assistant' ? (
+                                      <div dangerouslySetInnerHTML={{
+                                        __html: message.content
+                                          .replace(/## (.*)/g, '<h3 class="text-base font-semibold text-slate-900 dark:text-slate-100 mb-2 mt-4 first:mt-0">$1</h3>')
+                                          .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900 dark:text-slate-100">$1</strong>')
+                                          .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+                                          .replace(/- (.*)/g, '<li class="ml-4 mb-1">$1</li>')
+                                          .replace(/(\n|^)([0-9]+\. .*)/g, '$1<div class="ml-4 mb-2">$2</div>')
+                                          .replace(/\n/g, '<br>')
+                                      }} />
+                                    ) : (
+                                      <span>{message.content}</span>
+                                    )}
+                                  </div>
+                                  <div className={`text-xs mt-2 flex items-center ${
                                     message.role === 'user' ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'
                                   }`}>
-                                    {message.timestamp.toLocaleTimeString()}
+                                    <span>{message.timestamp.toLocaleTimeString()}</span>
+                                    {message.role === 'assistant' && (
+                                      <>
+                                        <span className="mx-2">•</span>
+                                        <span>AI Assistant</span>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                               </div>
                             ))}
                             {isChatLoading && (
                               <div className="flex justify-start">
-                                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-700 dark:to-slate-800 rounded-lg px-4 py-3 shadow-sm border border-blue-200 dark:border-slate-600">
-                                  <div className="flex items-center space-x-2">
+                                <div className="max-w-2xl bg-gradient-to-r from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 rounded-xl px-4 py-3 shadow-lg border border-slate-200 dark:border-slate-700">
+                                  <div className="flex items-center space-x-3">
                                     <div className="flex space-x-1">
-                                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
-                                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
-                                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+                                      <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
+                                      <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
+                                      <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
                                     </div>
-                                    <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Processing...</span>
+                                    <div className="flex-1">
+                                      <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Analyzing SEBI circular...</span>
+                                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Processing regulatory context and generating comprehensive response</div>
+                                    </div>
                                     <div className="relative">
-                                      <div className="w-4 h-4 border-2 border-blue-200 dark:border-slate-600 rounded-full"></div>
-                                      <div className="absolute top-0 left-0 w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                      <div className="w-5 h-5 border-2 border-slate-300 dark:border-slate-600 rounded-full"></div>
+                                      <div className="absolute top-0 left-0 w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                                     </div>
                                   </div>
                                 </div>
@@ -969,35 +1002,46 @@ export default function AnalysisResults() {
                       </ScrollArea>
                     </div>
                     
-                    <div className="mt-3 flex space-x-2">
-                      <Textarea
-                        value={chatInput}
-                        onChange={(e) => setChatInput(e.target.value)}
-                        onKeyPress={handleKeyPress}
-                        placeholder="Ask about action items, compliance requirements, or analysis..."
-                        className="flex-1 resize-none text-sm"
-                        rows={1}
-                        disabled={isChatLoading}
-                      />
-                      <Button
-                        onClick={handleSendMessage}
-                        disabled={!chatInput.trim() || isChatLoading}
-                        className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 px-3"
-                        size="sm"
-                      >
-                        {isChatLoading ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Send className="w-4 h-4" />
-                        )}
-                      </Button>
+                    <div className="mt-4 p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                      <div className="flex space-x-3">
+                        <Textarea
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          onKeyPress={handleKeyPress}
+                          placeholder="Ask about compliance requirements, action items, implementation timelines, or regulatory analysis..."
+                          className="flex-1 resize-none text-sm bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-lg"
+                          rows={2}
+                          disabled={isChatLoading}
+                        />
+                        <Button
+                          onClick={handleSendMessage}
+                          disabled={!chatInput.trim() || isChatLoading}
+                          className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg px-4 self-end"
+                        >
+                          {isChatLoading ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Send className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
                     </div>
                     
                     {sebiContext && (
-                      <div className="mt-2 p-2 bg-green-50 dark:bg-green-900/20 rounded-md border border-green-200 dark:border-green-800">
-                        <div className="flex items-center space-x-2">
-                          <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
-                          <span className="text-xs font-medium text-green-800 dark:text-green-200">Context: {sebiContext.circular_number}</span>
+                      <div className="mt-3 p-3 bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800/50 shadow-sm">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <div className="bg-emerald-100 dark:bg-emerald-900/30 p-1 rounded-full">
+                              <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                            </div>
+                            <div>
+                              <span className="text-sm font-medium text-emerald-800 dark:text-emerald-200">Context Active</span>
+                              <p className="text-xs text-emerald-700 dark:text-emerald-300">{sebiContext.circular_number}</p>
+                            </div>
+                          </div>
+                          <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium px-2 py-1 bg-emerald-100 dark:bg-emerald-900/30 rounded-full">
+                            Ready
+                          </span>
                         </div>
                       </div>
                     )}
