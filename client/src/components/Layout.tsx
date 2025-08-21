@@ -176,8 +176,8 @@ export default function Layout({ children }: LayoutProps) {
               </div>
               {!sidebarCollapsed && (
                 <div>
-                  <h1 className="text-lg font-bold text-slate-800 dark:text-slate-200">SEBI Agent</h1>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">AI Document Processor</p>
+                  <h1 className="text-lg font-bold text-slate-800 dark:text-slate-200">DocFlow AI</h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Document Intelligence Platform</p>
                 </div>
               )}
             </div>

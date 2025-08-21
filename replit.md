@@ -1,6 +1,6 @@
 # Overview
 
-This is a full-stack web application built with React and Express that serves as a dashboard for managing SEBI (Securities and Exchange Board of India) document processing workflows. The application provides a user interface to trigger document scraping and analysis workflows, monitor task progress, and view results. It's designed to work with an external SEBI document processing API that handles the heavy lifting of document extraction and analysis.
+This is a full-stack web application built with React and Express that serves as a dashboard for managing document processing workflows. The application provides a user interface to trigger document scraping and analysis workflows, monitor task progress, and view results. It's designed to work with external document processing APIs that handle the heavy lifting of document extraction and analysis.
 
 The frontend is a modern React application with TypeScript, featuring a comprehensive UI built with shadcn/ui components. The backend is a minimal Express.js server that currently uses in-memory storage but is configured to support PostgreSQL with Drizzle ORM for future database integration.
 
