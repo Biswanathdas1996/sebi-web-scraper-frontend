@@ -909,12 +909,12 @@ export default function AnalysisResults() {
                 </TabsContent>
                 
                 <TabsContent value="ai-chat" className="mt-4">
-                  <div className="h-96 flex flex-col">
+                  <div className="h-[600px] flex flex-col">
                     <div className="flex-1 overflow-y-auto bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 rounded-lg border">
-                      <ScrollArea className="h-full p-4">
+                      <ScrollArea className="h-full p-3">
                         {chatMessages.length === 0 ? (
-                          <div className="text-center py-8">
-                            <Brain className="w-12 h-12 mx-auto mb-4 text-blue-500" />
+                          <div className="text-center py-6">
+                            <Brain className="w-10 h-10 mx-auto mb-3 text-blue-500" />
                             <h3 className="font-semibold mb-2 text-slate-700 dark:text-slate-300">AI Assistant</h3>
                             <p className="text-sm text-slate-500 dark:text-slate-400">
                               Ask me about SEBI regulations, compliance requirements, or this document.
@@ -923,14 +923,14 @@ export default function AnalysisResults() {
                             </p>
                           </div>
                         ) : (
-                          <div className="space-y-4">
+                          <div className="space-y-3">
                             {chatMessages.map((message) => (
                               <div
                                 key={message.id}
                                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                               >
                                 <div
-                                  className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                                  className={`max-w-xs lg:max-w-lg px-3 py-2 rounded-lg ${
                                     message.role === 'user'
                                       ? 'bg-blue-500 text-white'
                                       : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 shadow-sm border'
@@ -947,20 +947,17 @@ export default function AnalysisResults() {
                             ))}
                             {isChatLoading && (
                               <div className="flex justify-start">
-                                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-700 dark:to-slate-800 rounded-lg px-6 py-4 shadow-sm border border-blue-200 dark:border-slate-600">
-                                  <div className="flex items-center space-x-3">
+                                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-700 dark:to-slate-800 rounded-lg px-4 py-3 shadow-sm border border-blue-200 dark:border-slate-600">
+                                  <div className="flex items-center space-x-2">
                                     <div className="flex space-x-1">
-                                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
-                                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
-                                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+                                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
+                                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
+                                      <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
                                     </div>
-                                    <div className="flex flex-col">
-                                      <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Processing your query...</span>
-                                      <span className="text-xs text-blue-600 dark:text-blue-400">Fetching SEBI context & generating AI response</span>
-                                    </div>
+                                    <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Processing...</span>
                                     <div className="relative">
-                                      <div className="w-6 h-6 border-2 border-blue-200 dark:border-slate-600 rounded-full"></div>
-                                      <div className="absolute top-0 left-0 w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                      <div className="w-4 h-4 border-2 border-blue-200 dark:border-slate-600 rounded-full"></div>
+                                      <div className="absolute top-0 left-0 w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                                     </div>
                                   </div>
                                 </div>
@@ -972,20 +969,21 @@ export default function AnalysisResults() {
                       </ScrollArea>
                     </div>
                     
-                    <div className="mt-4 flex space-x-2">
+                    <div className="mt-3 flex space-x-2">
                       <Textarea
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
                         onKeyPress={handleKeyPress}
-                        placeholder="Ask about SEBI circular SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118. What are the key compliance requirements?"
-                        className="flex-1 resize-none"
-                        rows={2}
+                        placeholder="Ask about action items, compliance requirements, or analysis..."
+                        className="flex-1 resize-none text-sm"
+                        rows={1}
                         disabled={isChatLoading}
                       />
                       <Button
                         onClick={handleSendMessage}
                         disabled={!chatInput.trim() || isChatLoading}
-                        className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600"
+                        className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 px-3"
+                        size="sm"
                       >
                         {isChatLoading ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -996,13 +994,10 @@ export default function AnalysisResults() {
                     </div>
                     
                     {sebiContext && (
-                      <div className="mt-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                      <div className="mt-2 p-2 bg-green-50 dark:bg-green-900/20 rounded-md border border-green-200 dark:border-green-800">
                         <div className="flex items-center space-x-2">
-                          <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
-                          <span className="text-sm font-medium text-green-800 dark:text-green-200">Context Loaded</span>
-                        </div>
-                        <div className="text-xs text-green-700 dark:text-green-300 mt-1">
-                          Using information from {sebiContext.circular_number} - {sebiContext.title}
+                          <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
+                          <span className="text-xs font-medium text-green-800 dark:text-green-200">Context: {sebiContext.circular_number}</span>
                         </div>
                       </div>
                     )}
