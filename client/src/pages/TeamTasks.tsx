@@ -198,7 +198,23 @@ export default function TeamTasks() {
 
   // Get all available teams for reassignment
   const getAllTeams = () => {
+    // Define default teams as fallback
+    const defaultTeams = [
+      { id: 'finance-001', name: 'Finance', type: 'finance', description: 'Financial compliance and reporting' },
+      { id: 'executive-001', name: 'Executive', type: 'executive', description: 'Executive oversight and decisions' },
+      { id: 'operations-001', name: 'Operations', type: 'operations', description: 'Day-to-day operations' },
+      { id: 'risk-001', name: 'Risk Management', type: 'risk_management', description: 'Risk assessment' },
+      { id: 'legal-001', name: 'Legal & Compliance', type: 'legal_compliance', description: 'Legal and compliance' }
+    ];
+    
     const teamsMap = new Map<string, ActionableItem['assigned_team']>();
+    
+    // Add default teams first
+    defaultTeams.forEach(team => {
+      teamsMap.set(team.id, team);
+    });
+    
+    // Add teams from data if available
     if (data) {
       data.documents.forEach(doc => {
         doc.actionable_items.forEach(item => {
@@ -212,7 +228,8 @@ export default function TeamTasks() {
         });
       });
     }
-    return Array.from(teamsMap.values()).filter(team => team && team.id && team.name);
+    
+    return Array.from(teamsMap.values()).filter(team => team && team.id && team.id.trim() !== '' && team.name);
   };
 
   // Handle team reassignment
@@ -484,18 +501,29 @@ export default function TeamTasks() {
                                         </SelectTrigger>
                                         <SelectContent>
                                           {getAllTeams()
-                                            .filter(team => team?.id && team.id.trim() !== '') // Filter out teams with empty or invalid IDs
-                                            .map(team => (
-                                            <SelectItem key={team.id} value={team.id}>
-                                              <div className="flex items-center gap-2">
-                                                <div 
-                                                  className="w-3 h-3 rounded-full" 
-                                                  style={{ backgroundColor: getTeamColor(team.type || '') }}
-                                                />
-                                                {team.name || 'Unnamed Team'}
-                                              </div>
-                                            </SelectItem>
-                                          ))}
+                                            .filter(team => team?.id && team.id.trim() !== '' && team.name && team.name.trim() !== '') // More strict filtering
+                                            .map((team, index) => {
+                                              const teamId = team.id || `fallback-${index}`;
+                                              const teamName = team.name || 'Unnamed Team';
+                                              
+                                              // Ensure ID is never empty
+                                              if (!teamId || teamId.trim() === '') {
+                                                return null;
+                                              }
+                                              
+                                              return (
+                                                <SelectItem key={teamId} value={teamId}>
+                                                  <div className="flex items-center gap-2">
+                                                    <div 
+                                                      className="w-3 h-3 rounded-full" 
+                                                      style={{ backgroundColor: getTeamColor(team.type || '') }}
+                                                    />
+                                                    {teamName}
+                                                  </div>
+                                                </SelectItem>
+                                              );
+                                            })
+                                            .filter(Boolean)} {/* Remove null items */}
                                         </SelectContent>
                                       </Select>
                                       {reassignLoading === `${task.document.filename}-${task.action_title}` && (
