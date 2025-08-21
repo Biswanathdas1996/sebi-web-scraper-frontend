@@ -222,31 +222,28 @@ export default function AnalysisResults() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages]);
 
-  const fetchSebiContext = async (query: string) => {
+  const fetchSebiQA = async (query: string, sebiRef: string) => {
     try {
-      // Extract SEBI circular reference from query if mentioned
-      const sebiRefMatch = query.match(/SEBI\/[A-Z\/0-9]+/i);
+      const response = await fetch('http://localhost:8000/api/sebi-circular-qa', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sebi_circular_ref: sebiRef,
+          query: query
+        })
+      });
       
-      if (sebiRefMatch) {
-        const sebiRef = sebiRefMatch[0];
-        const response = await fetch(`http://localhost:8000/api/sebi-circular?sebi_circular_ref=${sebiRef}`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          setSebiContext(data);
-          return data;
-        }
+      if (response.ok) {
+        const data = await response.json();
+        return data;
       }
       
-      return null;
+      throw new Error('Failed to get Q&A response');
     } catch (error) {
-      console.error('Error fetching SEBI context:', error);
-      return null;
+      console.error('Error fetching SEBI Q&A:', error);
+      throw error;
     }
   };
 
@@ -260,53 +257,68 @@ export default function AnalysisResults() {
       timestamp: new Date()
     };
 
+    const currentQuery = chatInput;
     setChatMessages(prev => [...prev, userMessage]);
     setChatInput("");
     setIsChatLoading(true);
 
     try {
-      // Fetch SEBI context if applicable
-      const context = await fetchSebiContext(chatInput);
+      // Extract SEBI circular reference from query if mentioned
+      const sebiRefMatch = currentQuery.match(/SEBI\/[A-Z\/0-9]+/i);
       
-      // Generate AI response based on context
-      let assistantContent = "";
-      
-      if (context) {
-        assistantContent = `Based on the SEBI circular ${context.circular_number} dated ${context.circular_date}:\n\n${context.title}\n\n`;
+      if (sebiRefMatch) {
+        const sebiRef = sebiRefMatch[0];
         
-        // Simple response generation based on the query and context
-        if (chatInput.toLowerCase().includes('summary')) {
-          assistantContent += `Summary: This circular provides guidance on ${context.title.toLowerCase()}. For detailed information, please refer to the full document.`;
-        } else if (chatInput.toLowerCase().includes('compliance')) {
-          assistantContent += `Compliance Requirements: Please review the specific compliance requirements outlined in this circular. Key focus areas include adherence to the guidelines mentioned in the document.`;
-        } else if (chatInput.toLowerCase().includes('deadline') || chatInput.toLowerCase().includes('timeline')) {
-          assistantContent += `Timeline Information: Please refer to the circular for specific implementation timelines and deadlines mentioned in the document.`;
-        } else {
-          assistantContent += `This circular addresses ${context.title}. For specific details about your query, please review the complete document content.`;
+        // First, fetch context for UI indication
+        try {
+          const contextResponse = await fetch(`http://localhost:8000/api/sebi-circular?sebi_circular_ref=${sebiRef}`, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          
+          if (contextResponse.ok) {
+            const contextData = await contextResponse.json();
+            setSebiContext(contextData);
+          }
+        } catch (contextError) {
+          console.log('Context fetch failed, continuing with Q&A');
         }
-      } else {
-        // Provide general assistance when no specific SEBI context is found
-        if (chatInput.toLowerCase().includes('help')) {
-          assistantContent = "I can help you with SEBI circular queries. Please provide a SEBI circular reference (e.g., SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118) for specific information.";
-        } else {
-          assistantContent = `I understand you're asking about: "${chatInput}". Please provide a specific SEBI circular reference for detailed information, or let me know how I can assist you with regulatory compliance matters.`;
-        }
-      }
+        
+        // Use Q&A API for detailed response
+        const qaResponse = await fetchSebiQA(currentQuery, sebiRef);
+        
+        const assistantMessage: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: qaResponse.answer || qaResponse.response || 'Unable to generate response',
+          timestamp: new Date()
+        };
 
-      const assistantMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: assistantContent,
-        timestamp: new Date()
-      };
-
-      setChatMessages(prev => [...prev, assistantMessage]);
-      
-      if (context) {
+        setChatMessages(prev => [...prev, assistantMessage]);
+        
         toast({
-          title: "Context Loaded",
-          description: `Found information for ${context.circular_number}`,
+          title: "AI Response Generated",
+          description: `Generated detailed response for ${sebiRef}`,
         });
+        
+      } else {
+        // Handle queries without specific SEBI reference
+        let assistantContent = "";
+        
+        if (currentQuery.toLowerCase().includes('help')) {
+          assistantContent = "I can help you with SEBI circular queries. Please provide a SEBI circular reference (e.g., SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118) for specific information and detailed AI-powered analysis.";
+        } else {
+          assistantContent = `I understand you're asking about: "${currentQuery}". For detailed AI-powered responses, please include a specific SEBI circular reference in your question. This allows me to fetch the relevant context and provide comprehensive analysis.`;
+        }
+
+        const assistantMessage: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: assistantContent,
+          timestamp: new Date()
+        };
+
+        setChatMessages(prev => [...prev, assistantMessage]);
       }
       
     } catch (error) {
@@ -314,14 +326,14 @@ export default function AnalysisResults() {
       const errorMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: "I'm sorry, I encountered an error while processing your request. Please try again.",
+        content: "I apologize, but I encountered an error while processing your request. Please ensure the SEBI circular reference is correct and try again.",
         timestamp: new Date()
       };
       setChatMessages(prev => [...prev, errorMessage]);
       
       toast({
         title: "Error",
-        description: "Failed to process your message. Please try again.",
+        description: "Failed to process your message. Please check the SEBI reference and try again.",
         variant: "destructive"
       });
     } finally {
@@ -952,10 +964,21 @@ export default function AnalysisResults() {
                             ))}
                             {isChatLoading && (
                               <div className="flex justify-start">
-                                <div className="bg-white dark:bg-slate-700 rounded-lg px-4 py-2 shadow-sm border">
-                                  <div className="flex items-center space-x-2">
-                                    <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">Thinking...</span>
+                                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-700 dark:to-slate-800 rounded-lg px-6 py-4 shadow-sm border border-blue-200 dark:border-slate-600">
+                                  <div className="flex items-center space-x-3">
+                                    <div className="flex space-x-1">
+                                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
+                                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
+                                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+                                    </div>
+                                    <div className="flex flex-col">
+                                      <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Processing your query...</span>
+                                      <span className="text-xs text-blue-600 dark:text-blue-400">Fetching SEBI context & generating AI response</span>
+                                    </div>
+                                    <div className="relative">
+                                      <div className="w-6 h-6 border-2 border-blue-200 dark:border-slate-600 rounded-full"></div>
+                                      <div className="absolute top-0 left-0 w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
@@ -971,7 +994,7 @@ export default function AnalysisResults() {
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
                         onKeyPress={handleKeyPress}
-                        placeholder="Ask about SEBI regulations, compliance, or this document..."
+                        placeholder="Ask about SEBI circular SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118. What are the key compliance requirements?"
                         className="flex-1 resize-none"
                         rows={2}
                         disabled={isChatLoading}
