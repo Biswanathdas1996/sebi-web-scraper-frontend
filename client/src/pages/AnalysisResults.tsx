@@ -263,63 +263,46 @@ export default function AnalysisResults() {
     setIsChatLoading(true);
 
     try {
-      // Extract SEBI circular reference from query if mentioned
+      // Extract SEBI circular reference from query, or use default
       const sebiRefMatch = currentQuery.match(/SEBI\/[A-Z\/0-9]+/i);
+      const sebiRef = sebiRefMatch ? sebiRefMatch[0] : "SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118";
       
-      if (sebiRefMatch) {
-        const sebiRef = sebiRefMatch[0];
-        
-        // First, fetch context for UI indication
-        try {
-          const contextResponse = await fetch(`http://localhost:8000/api/sebi-circular?sebi_circular_ref=${sebiRef}`, {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' }
-          });
-          
-          if (contextResponse.ok) {
-            const contextData = await contextResponse.json();
-            setSebiContext(contextData);
-          }
-        } catch (contextError) {
-          console.log('Context fetch failed, continuing with Q&A');
-        }
-        
-        // Use Q&A API for detailed response
-        const qaResponse = await fetchSebiQA(currentQuery, sebiRef);
-        
-        const assistantMessage: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: qaResponse.answer || qaResponse.response || 'Unable to generate response',
-          timestamp: new Date()
-        };
-
-        setChatMessages(prev => [...prev, assistantMessage]);
-        
-        toast({
-          title: "AI Response Generated",
-          description: `Generated detailed response for ${sebiRef}`,
+      console.log('Using SEBI Reference:', sebiRef);
+      
+      // First, fetch context for UI indication
+      try {
+        const contextResponse = await fetch(`http://localhost:8000/api/sebi-circular?sebi_circular_ref=${sebiRef}`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' }
         });
         
-      } else {
-        // Handle queries without specific SEBI reference
-        let assistantContent = "";
-        
-        if (currentQuery.toLowerCase().includes('help')) {
-          assistantContent = "I can help you with SEBI circular queries. Please provide a SEBI circular reference (e.g., SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118) for specific information and detailed AI-powered analysis.";
-        } else {
-          assistantContent = `I understand you're asking about: "${currentQuery}". For detailed AI-powered responses, please include a specific SEBI circular reference in your question. This allows me to fetch the relevant context and provide comprehensive analysis.`;
+        if (contextResponse.ok) {
+          const contextData = await contextResponse.json();
+          setSebiContext(contextData);
+          console.log('Context loaded:', contextData);
         }
-
-        const assistantMessage: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: assistantContent,
-          timestamp: new Date()
-        };
-
-        setChatMessages(prev => [...prev, assistantMessage]);
+      } catch (contextError) {
+        console.log('Context fetch failed, continuing with Q&A:', contextError);
       }
+      
+      // Use Q&A API for detailed response
+      console.log('Calling Q&A API with query:', currentQuery, 'and reference:', sebiRef);
+      const qaResponse = await fetchSebiQA(currentQuery, sebiRef);
+      console.log('Q&A Response:', qaResponse);
+      
+      const assistantMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: qaResponse.answer || qaResponse.response || qaResponse.data?.answer || 'Unable to generate response',
+        timestamp: new Date()
+      };
+
+      setChatMessages(prev => [...prev, assistantMessage]);
+      
+      toast({
+        title: "AI Response Generated",
+        description: `Generated detailed response using ${sebiRef}`,
+      });
       
     } catch (error) {
       console.error('Error generating response:', error);
@@ -936,7 +919,7 @@ export default function AnalysisResults() {
                             <p className="text-sm text-slate-500 dark:text-slate-400">
                               Ask me about SEBI regulations, compliance requirements, or this document.
                               <br />
-                              <span className="text-xs">Provide SEBI circular references for specific context (e.g., SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118)</span>
+                              <span className="text-xs">Will automatically use SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/118 as context unless you specify a different reference</span>
                             </p>
                           </div>
                         ) : (
