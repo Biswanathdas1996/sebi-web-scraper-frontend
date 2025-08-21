@@ -202,13 +202,17 @@ export default function TeamTasks() {
     if (data) {
       data.documents.forEach(doc => {
         doc.actionable_items.forEach(item => {
-          if (item.assigned_team && item.assigned_team.id) {
+          if (item.assigned_team && 
+              item.assigned_team.id && 
+              item.assigned_team.id.trim() !== '' &&
+              item.assigned_team.name &&
+              item.assigned_team.name.trim() !== '') {
             teamsMap.set(item.assigned_team.id, item.assigned_team);
           }
         });
       });
     }
-    return Array.from(teamsMap.values());
+    return Array.from(teamsMap.values()).filter(team => team && team.id && team.name);
   };
 
   // Handle team reassignment
@@ -479,14 +483,16 @@ export default function TeamTasks() {
                                           <SelectValue placeholder="Select team..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {getAllTeams().map(team => (
+                                          {getAllTeams()
+                                            .filter(team => team?.id && team.id.trim() !== '') // Filter out teams with empty or invalid IDs
+                                            .map(team => (
                                             <SelectItem key={team.id} value={team.id}>
                                               <div className="flex items-center gap-2">
                                                 <div 
                                                   className="w-3 h-3 rounded-full" 
-                                                  style={{ backgroundColor: getTeamColor(team.type) }}
+                                                  style={{ backgroundColor: getTeamColor(team.type || '') }}
                                                 />
-                                                {team.name}
+                                                {team.name || 'Unnamed Team'}
                                               </div>
                                             </SelectItem>
                                           ))}
