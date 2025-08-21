@@ -143,16 +143,16 @@ export default function AnalysisResults() {
   useEffect(() => {
     if (selectedDocument && !currentDocumentId) {
       const documentData = {
-        title: selectedDocument.original_metadata?.link_text || selectedDocument.filename || 'Untitled Document',
-        summary: selectedDocument.summary || '',
-        department: selectedDocument.department || '',
+        title: selectedDocument.original_metadata.link_text,
+        summary: selectedDocument.summary,
+        department: selectedDocument.department,
         filename: selectedDocument.filename || `document_${Date.now()}.pdf`,
         metadata: {
-          circular_number: selectedDocument.original_metadata?.circular_number || '',
-          circular_date: selectedDocument.original_metadata?.circular_date || '',
-          url: selectedDocument.original_metadata?.url || '',
-          source_url: selectedDocument.original_metadata?.source_url || '',
-          content_length: selectedDocument.content_length || 0
+          circular_number: selectedDocument.original_metadata.circular_number,
+          circular_date: selectedDocument.original_metadata.circular_date,
+          url: selectedDocument.original_metadata.url,
+          source_url: selectedDocument.original_metadata.source_url,
+          content_length: selectedDocument.content_length
         }
       };
       
@@ -172,15 +172,14 @@ export default function AnalysisResults() {
 
   // Filter documents
   const filteredDocuments = documents.filter((doc: AnalysisDocument) => {
-    const matchesSearch = doc.summary?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          doc.filename?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          doc.original_metadata?.link_text?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = doc.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          doc.filename.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          doc.original_metadata.link_text.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesDepartment = departmentFilter === "all" || doc.department === departmentFilter;
     return matchesSearch && matchesDepartment;
   });
 
   const getComplianceBadgeColor = (level: string) => {
-    if (!level) return 'bg-slate-100 text-slate-800';
     switch (level.toLowerCase()) {
       case 'mandatory': return 'bg-red-100 text-red-800';
       case 'recommended': return 'bg-yellow-100 text-yellow-800';
