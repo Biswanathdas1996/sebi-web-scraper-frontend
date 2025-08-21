@@ -500,30 +500,55 @@ export default function TeamTasks() {
                                           <SelectValue placeholder="Select team..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {getAllTeams()
-                                            .filter(team => team?.id && team.id.trim() !== '' && team.name && team.name.trim() !== '') // More strict filtering
-                                            .map((team, index) => {
-                                              const teamId = team.id || `fallback-${index}`;
-                                              const teamName = team.name || 'Unnamed Team';
-                                              
-                                              // Ensure ID is never empty
-                                              if (!teamId || teamId.trim() === '') {
-                                                return null;
+                                          {(() => {
+                                            try {
+                                              const teams = getAllTeams();
+                                              if (!teams || teams.length === 0) {
+                                                return (
+                                                  <SelectItem value="no-teams" disabled>
+                                                    No teams available
+                                                  </SelectItem>
+                                                );
                                               }
                                               
+                                              return teams
+                                                .filter(team => team?.id && team.id.trim() !== '' && team.name && team.name.trim() !== '')
+                                                .map((team, index) => {
+                                                  try {
+                                                    const teamId = team.id || `fallback-${index}`;
+                                                    const teamName = team.name || 'Unnamed Team';
+                                                    
+                                                    // Ensure ID is never empty
+                                                    if (!teamId || teamId.trim() === '') {
+                                                      return null;
+                                                    }
+                                                    
+                                                    return (
+                                                      <SelectItem key={`${teamId}-${index}`} value={teamId}>
+                                                        <div className="flex items-center gap-2">
+                                                          <div 
+                                                            className="w-3 h-3 rounded-full" 
+                                                            style={{ backgroundColor: getTeamColor(team.type || '') }}
+                                                          />
+                                                          {teamName}
+                                                        </div>
+                                                      </SelectItem>
+                                                    );
+                                                  } catch (error) {
+                                                    console.error('Error rendering team item:', error);
+                                                    return null;
+                                                  }
+                                                })
+                                                .filter(Boolean);
+                                            } catch (error) {
+                                              console.error('Error loading teams:', error);
                                               return (
-                                                <SelectItem key={teamId} value={teamId}>
-                                                  <div className="flex items-center gap-2">
-                                                    <div 
-                                                      className="w-3 h-3 rounded-full" 
-                                                      style={{ backgroundColor: getTeamColor(team.type || '') }}
-                                                    />
-                                                    {teamName}
-                                                  </div>
+                                                <SelectItem value="error-loading" disabled>
+                                                  Error loading teams
                                                 </SelectItem>
                                               );
-                                            })
-                                            .filter(Boolean)} {/* Remove null items */}
+                                            }
+                                          })()}
                                         </SelectContent>
                                       </Select>
                                       {reassignLoading === `${task.document.filename}-${task.action_title}` && (

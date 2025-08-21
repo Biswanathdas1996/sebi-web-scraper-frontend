@@ -405,8 +405,12 @@ export default function AnalysisResults() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Departments</SelectItem>
-                    {departments.map((dept: string) => (
-                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                    {departments
+                      .filter((dept: string) => dept && dept.trim() !== '') // Filter out empty departments
+                      .map((dept: string, index: number) => (
+                      <SelectItem key={`dept-${index}-${dept}`} value={dept || `dept-${index}`}>
+                        {dept || 'Unknown Department'}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
