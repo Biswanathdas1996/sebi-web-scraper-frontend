@@ -10,7 +10,9 @@ import {
   History,
   Zap,
   Settings,
-  User
+  User,
+  Send,
+  Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +33,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
   useTeams,
@@ -54,6 +57,8 @@ export function TeamAssignmentPanel({ documentId, documentData }: TeamAssignment
   const [reassignReason, setReassignReason] = useState("");
   const [showAISuggestions, setShowAISuggestions] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<string | null>(null);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [notificationData, setNotificationData] = useState<{team: any, items: any[]} | null>(null);
 
   const { data: teams = [] } = useTeams();
   const { data: assignments = [], refetch: refetchAssignments } = useDocumentAssignments(documentId);
@@ -204,6 +209,60 @@ export function TeamAssignmentPanel({ documentId, documentData }: TeamAssignment
     }
   };
 
+  const handleNotifyTeam = (team: any, items: any[]) => {
+    setNotificationData({ team, items });
+    setShowNotificationModal(true);
+  };
+
+  const generateTeamNotificationEmail = () => {
+    if (!notificationData || !documentData) return { subject: "", body: "" };
+
+    const { team, items } = notificationData;
+    const subject = `Action Required: SEBI Circular ${documentData.original_metadata?.circular_number} - ${team.name} Team Tasks`;
+    
+    // Format action items for this team
+    const actionItems = items.map((item, idx) => 
+      `${idx + 1}. ${item.action_title}
+   Description: ${item.action_description}
+   Timeline: ${item.implementation_timeline}
+   Responsible Parties: ${item.responsible_parties}
+   Compliance Requirements: ${item.compliance_requirements}
+   Documentation Needed: ${item.documentation_needed}`
+    ).join('\n\n');
+
+    const body = `Dear ${team.name} Team,
+
+You have been assigned ${items.length} action item${items.length !== 1 ? 's' : ''} from the new SEBI circular that require${items.length === 1 ? 's' : ''} immediate attention:
+
+Circular Reference: ${documentData.original_metadata?.circular_number}
+Circular Title: ${documentData.original_metadata?.link_text || documentData.title}
+Date: ${documentData.original_metadata?.circular_date}
+Department: ${documentData.department}
+
+ASSIGNED ACTION ITEMS FOR ${team.name.toUpperCase()} TEAM:
+${actionItems}
+
+TEAM RESPONSIBILITIES:
+As the ${team.name} team, you are responsible for ensuring these action items are completed within the specified timelines. Your expertise in ${team.description} makes you the most suitable team for these tasks.
+
+COMPLIANCE NOTICE:
+Please note that failure to comply with these requirements within the specified timelines may result in regulatory penalties. Ensure all documentation is properly maintained and accessible for audit purposes.
+
+Next Steps:
+1. Review each action item carefully
+2. Assign specific responsibilities within your team
+3. Create implementation timelines
+4. Begin execution immediately for urgent items
+5. Report progress to the compliance team
+
+For any clarifications or support needed, please contact the compliance department immediately.
+
+Best regards,
+Compliance Team`;
+
+    return { subject, body };
+  };
+
   return (
     <div className="space-y-6">
       <Card className="bg-gradient-to-br from-slate-50 to-blue-50/30 dark:from-slate-900/90 dark:to-blue-900/20 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 shadow-xl">
@@ -285,9 +344,21 @@ export function TeamAssignmentPanel({ documentId, documentData }: TeamAssignment
                                 </>
                               )}
                             </div>
-                            <Badge variant="secondary" className="text-xs">
-                              {groupData.items.length} task{groupData.items.length !== 1 ? 's' : ''}
-                            </Badge>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="secondary" className="text-xs">
+                                {groupData.items.length} task{groupData.items.length !== 1 ? 's' : ''}
+                              </Badge>
+                              {groupData.team && (
+                                <Button
+                                  size="sm"
+                                  className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white text-xs px-3 py-1"
+                                  onClick={() => handleNotifyTeam(groupData.team, groupData.items)}
+                                >
+                                  <Send className="w-3 h-3 mr-1" />
+                                  Notify Team
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </CardHeader>
                         <CardContent>
@@ -508,6 +579,130 @@ export function TeamAssignmentPanel({ documentId, documentData }: TeamAssignment
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Team Notification Modal */}
+      {showNotificationModal && notificationData && (
+        <Dialog open={showNotificationModal} onOpenChange={setShowNotificationModal}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center space-x-2">
+                <Send className="w-5 h-5 text-blue-600" />
+                <span>Notify {notificationData.team.name} Team</span>
+              </DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-6 py-4">
+              {/* Team Info */}
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800/50">
+                <div className="flex items-center gap-3 mb-2">
+                  <div 
+                    className="w-5 h-5 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-sm" 
+                    style={{ backgroundColor: notificationData.team.color || '#3B82F6' }}
+                  />
+                  <div>
+                    <h3 className="font-semibold text-blue-800 dark:text-blue-200">
+                      {notificationData.team.name} Team
+                    </h3>
+                    <p className="text-sm text-blue-600 dark:text-blue-300">{notificationData.team.description}</p>
+                  </div>
+                </div>
+                <Badge variant="secondary" className="text-xs">
+                  {notificationData.items.length} action item{notificationData.items.length !== 1 ? 's' : ''} assigned
+                </Badge>
+              </div>
+
+              {/* Action Items Summary */}
+              <div className="space-y-3">
+                <h4 className="font-medium text-slate-700 dark:text-slate-300">Assigned Action Items:</h4>
+                <div className="space-y-2">
+                  {notificationData.items.map((item, idx) => (
+                    <div key={idx} className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-600">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h5 className="font-medium text-slate-800 dark:text-white">{item.action_title}</h5>
+                          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{item.action_description}</p>
+                          <div className="flex items-center gap-4 mt-2 text-xs">
+                            <Badge variant="outline" className="text-xs">
+                              <Clock className="w-3 h-3 mr-1" />
+                              {item.implementation_timeline}
+                            </Badge>
+                            <span className="text-slate-500">{item.responsible_parties}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Email Preview */}
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
+                    Email Subject
+                  </label>
+                  <Input 
+                    value={generateTeamNotificationEmail().subject}
+                    readOnly
+                    className="bg-slate-50 dark:bg-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
+                    Email Body
+                  </label>
+                  <Textarea 
+                    value={generateTeamNotificationEmail().body}
+                    readOnly
+                    className="min-h-[300px] bg-slate-50 dark:bg-slate-800 text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowNotificationModal(false)}
+                >
+                  Cancel
+                </Button>
+                <div className="flex items-center space-x-3">
+                  <Button 
+                    variant="secondary"
+                    onClick={() => {
+                      const emailData = generateTeamNotificationEmail();
+                      navigator.clipboard.writeText(`Subject: ${emailData.subject}\n\n${emailData.body}`);
+                      toast({
+                        title: "Email Copied",
+                        description: "Team notification email has been copied to clipboard",
+                      });
+                    }}
+                  >
+                    <Mail className="w-4 h-4 mr-2" />
+                    Copy to Clipboard
+                  </Button>
+                  <Button 
+                    className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
+                    onClick={() => {
+                      // Mock send functionality
+                      toast({
+                        title: "Team Notified",
+                        description: `${notificationData.team.name} team has been notified of their assigned tasks`,
+                      });
+                      setShowNotificationModal(false);
+                    }}
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Send Notification
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
