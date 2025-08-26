@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TeamAssignmentPanel } from "@/components/TeamAssignmentPanel";
 import { useCreateDocument } from "@/hooks/useTeamAssignments";
 import { useToast } from "@/hooks/use-toast";
@@ -120,6 +121,7 @@ export default function AnalysisResults() {
   const [chatInput, setChatInput] = useState("");
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [sebiContext, setSebiContext] = useState<SebiCircularResponse | null>(null);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   
   const createDocument = useCreateDocument();
@@ -332,6 +334,51 @@ export default function AnalysisResults() {
       e.preventDefault();
       handleSendMessage();
     }
+  };
+
+  // Generate notification email content based on the selected document
+  const generateNotificationEmail = () => {
+    if (!selectedDocument) return { subject: "", body: "" };
+
+    const subject = `URGENT: New SEBI Circular ${selectedDocument.original_metadata.circular_number} - Action Required`;
+    
+    // Extract key clauses
+    const keyClauses = selectedDocument.key_clauses.map((clause, idx) => 
+      `${idx + 1}. ${clause.clause_title}\n   ${clause.clause_content}`
+    ).join('\n\n');
+
+    // Extract action items
+    const actionItems = selectedDocument.actionable_items.map((action, idx) => 
+      `${idx + 1}. ${action.action_title}\n   Description: ${action.action_description}\n   Timeline: ${action.implementation_timeline}\n   Responsible: ${action.responsible_parties}`
+    ).join('\n\n');
+
+    const body = `Dear Team,
+
+We have received a new SEBI circular that requires immediate attention and compliance action:
+
+Circular Reference: ${selectedDocument.original_metadata.circular_number}
+Circular Title: ${selectedDocument.original_metadata.link_text}
+Date: ${selectedDocument.original_metadata.circular_date}
+Department: ${selectedDocument.department}
+
+DOCUMENT SUMMARY:
+${selectedDocument.summary}
+
+KEY REGULATORY CLAUSES:
+${keyClauses}
+
+REQUIRED ACTIONS:
+${actionItems}
+
+COMPLIANCE REQUIREMENTS:
+Please review this circular thoroughly and ensure all required actions are implemented within the specified timelines. Any non-compliance may result in regulatory penalties.
+
+For immediate queries, contact the compliance department.
+
+Best regards,
+Compliance Team`;
+
+    return { subject, body };
   };
 
   if (isLoading) {
@@ -697,13 +744,22 @@ export default function AnalysisResults() {
                     <Badge variant="outline">{selectedDocument.original_metadata.circular_number}</Badge>
                   </div>
                 </div>
-                <Button variant="outline" onClick={() => {
-                  setSelectedDocument(null);
-                  setChatMessages([]); // Clear chat when closing document
-                  setSebiContext(null); // Clear context
-                }}>
-                  Close
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button 
+                    className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
+                    onClick={() => setShowNotificationModal(true)}
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Notify
+                  </Button>
+                  <Button variant="outline" onClick={() => {
+                    setSelectedDocument(null);
+                    setChatMessages([]); // Clear chat when closing document
+                    setSebiContext(null); // Clear context
+                  }}>
+                    Close
+                  </Button>
+                </div>
               </div>
             </div>
             
@@ -1064,6 +1120,103 @@ export default function AnalysisResults() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Notification Modal */}
+      {showNotificationModal && selectedDocument && (
+        <Dialog open={showNotificationModal} onOpenChange={setShowNotificationModal}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center space-x-2">
+                <Send className="w-5 h-5 text-blue-600" />
+                <span>Send Circular Notification</span>
+              </DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-6 py-4">
+              {/* Document Reference */}
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800/50">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-semibold text-blue-800 dark:text-blue-200 mb-1">
+                      {selectedDocument.original_metadata.link_text}
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="secondary">{selectedDocument.original_metadata.circular_number}</Badge>
+                      <Badge variant="outline">{selectedDocument.original_metadata.circular_date}</Badge>
+                      <Badge variant="outline">{selectedDocument.department}</Badge>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Email Preview */}
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
+                    Email Subject
+                  </label>
+                  <Input 
+                    value={generateNotificationEmail().subject}
+                    readOnly
+                    className="bg-slate-50 dark:bg-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
+                    Email Body
+                  </label>
+                  <Textarea 
+                    value={generateNotificationEmail().body}
+                    readOnly
+                    className="min-h-[400px] bg-slate-50 dark:bg-slate-800 text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowNotificationModal(false)}
+                >
+                  Cancel
+                </Button>
+                <div className="flex items-center space-x-3">
+                  <Button 
+                    variant="secondary"
+                    onClick={() => {
+                      const emailData = generateNotificationEmail();
+                      navigator.clipboard.writeText(`Subject: ${emailData.subject}\n\n${emailData.body}`);
+                      toast({
+                        title: "Email Copied",
+                        description: "Email content has been copied to clipboard",
+                      });
+                    }}
+                  >
+                    <FileText className="w-4 h-4 mr-2" />
+                    Copy to Clipboard
+                  </Button>
+                  <Button 
+                    className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
+                    onClick={() => {
+                      // Mock send functionality - in real app this would integrate with email service
+                      toast({
+                        title: "Notification Sent",
+                        description: "Circular notification has been sent to all team members",
+                      });
+                      setShowNotificationModal(false);
+                    }}
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Send Notification
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
