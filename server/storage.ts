@@ -7,6 +7,10 @@ import {
   itemAssignments,
   chatConversations,
   chatMessages,
+  notificationTemplates,
+  notificationRecipients,
+  circularNotifications,
+  notificationDeliveries,
   type Team,
   type InsertTeam,
   type Document,
@@ -23,6 +27,14 @@ import {
   type InsertChatConversation,
   type ChatMessage,
   type InsertChatMessage,
+  type NotificationTemplate,
+  type InsertNotificationTemplate,
+  type NotificationRecipient,
+  type InsertNotificationRecipient,
+  type CircularNotification,
+  type InsertCircularNotification,
+  type NotificationDelivery,
+  type InsertNotificationDelivery,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -102,6 +114,26 @@ export interface IStorage {
   
   getChatMessages(conversationId: string): Promise<ChatMessage[]>;
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+
+  // Notification operations
+  getNotificationTemplates(): Promise<NotificationTemplate[]>;
+  createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate>;
+  updateNotificationTemplate(id: string, template: Partial<InsertNotificationTemplate>): Promise<NotificationTemplate>;
+  deleteNotificationTemplate(id: string): Promise<void>;
+
+  getNotificationRecipients(): Promise<NotificationRecipient[]>;
+  createNotificationRecipient(recipient: InsertNotificationRecipient): Promise<NotificationRecipient>;
+  updateNotificationRecipient(id: string, recipient: Partial<InsertNotificationRecipient>): Promise<NotificationRecipient>;
+  deleteNotificationRecipient(id: string): Promise<void>;
+
+  getCircularNotifications(): Promise<CircularNotification[]>;
+  getCircularNotification(id: string): Promise<CircularNotification | undefined>;
+  createCircularNotification(notification: InsertCircularNotification): Promise<CircularNotification>;
+  updateCircularNotificationStatus(id: string, status: string, metadata?: any): Promise<CircularNotification>;
+
+  createNotificationDelivery(delivery: InsertNotificationDelivery): Promise<NotificationDelivery>;
+  getNotificationDeliveries(notificationId: string): Promise<NotificationDelivery[]>;
+  updateDeliveryStatus(id: string, status: string, failureReason?: string): Promise<NotificationDelivery>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -555,6 +587,135 @@ export class DatabaseStorage implements IStorage {
   async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
     const [newMessage] = await db.insert(chatMessages).values(message).returning();
     return newMessage;
+  }
+
+  // Notification Templates
+  async getNotificationTemplates(): Promise<NotificationTemplate[]> {
+    return await db.select().from(notificationTemplates).orderBy(desc(notificationTemplates.createdAt));
+  }
+
+  async createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate> {
+    const [newTemplate] = await db.insert(notificationTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async updateNotificationTemplate(id: string, template: Partial<InsertNotificationTemplate>): Promise<NotificationTemplate> {
+    const [updatedTemplate] = await db
+      .update(notificationTemplates)
+      .set({ ...template, updatedAt: new Date() })
+      .where(eq(notificationTemplates.id, id))
+      .returning();
+    return updatedTemplate;
+  }
+
+  async deleteNotificationTemplate(id: string): Promise<void> {
+    await db.delete(notificationTemplates).where(eq(notificationTemplates.id, id));
+  }
+
+  // Notification Recipients
+  async getNotificationRecipients(): Promise<NotificationRecipient[]> {
+    return await db
+      .select()
+      .from(notificationRecipients)
+      .where(eq(notificationRecipients.isActive, true))
+      .orderBy(notificationRecipients.name);
+  }
+
+  async createNotificationRecipient(recipient: InsertNotificationRecipient): Promise<NotificationRecipient> {
+    const [newRecipient] = await db.insert(notificationRecipients).values(recipient).returning();
+    return newRecipient;
+  }
+
+  async updateNotificationRecipient(id: string, recipient: Partial<InsertNotificationRecipient>): Promise<NotificationRecipient> {
+    const [updatedRecipient] = await db
+      .update(notificationRecipients)
+      .set({ ...recipient, updatedAt: new Date() })
+      .where(eq(notificationRecipients.id, id))
+      .returning();
+    return updatedRecipient;
+  }
+
+  async deleteNotificationRecipient(id: string): Promise<void> {
+    await db
+      .update(notificationRecipients)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(notificationRecipients.id, id));
+  }
+
+  // Circular Notifications
+  async getCircularNotifications(): Promise<CircularNotification[]> {
+    return await db
+      .select()
+      .from(circularNotifications)
+      .orderBy(desc(circularNotifications.createdAt));
+  }
+
+  async getCircularNotification(id: string): Promise<CircularNotification | undefined> {
+    const [notification] = await db
+      .select()
+      .from(circularNotifications)
+      .where(eq(circularNotifications.id, id));
+    return notification;
+  }
+
+  async createCircularNotification(notification: InsertCircularNotification): Promise<CircularNotification> {
+    const [newNotification] = await db.insert(circularNotifications).values(notification).returning();
+    return newNotification;
+  }
+
+  async updateCircularNotificationStatus(id: string, status: string, metadata?: any): Promise<CircularNotification> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date() 
+    };
+    
+    if (status === 'sent') {
+      updateData.sentAt = new Date();
+    }
+    
+    if (metadata) {
+      updateData.metadata = metadata;
+    }
+
+    const [updatedNotification] = await db
+      .update(circularNotifications)
+      .set(updateData)
+      .where(eq(circularNotifications.id, id))
+      .returning();
+    return updatedNotification;
+  }
+
+  // Notification Deliveries
+  async createNotificationDelivery(delivery: InsertNotificationDelivery): Promise<NotificationDelivery> {
+    const [newDelivery] = await db.insert(notificationDeliveries).values(delivery).returning();
+    return newDelivery;
+  }
+
+  async getNotificationDeliveries(notificationId: string): Promise<NotificationDelivery[]> {
+    return await db
+      .select()
+      .from(notificationDeliveries)
+      .where(eq(notificationDeliveries.notificationId, notificationId))
+      .orderBy(desc(notificationDeliveries.createdAt));
+  }
+
+  async updateDeliveryStatus(id: string, status: string, failureReason?: string): Promise<NotificationDelivery> {
+    const updateData: any = { status };
+    
+    if (status === 'delivered') {
+      updateData.deliveredAt = new Date();
+    }
+    
+    if (failureReason) {
+      updateData.failureReason = failureReason;
+    }
+
+    const [updatedDelivery] = await db
+      .update(notificationDeliveries)
+      .set(updateData)
+      .where(eq(notificationDeliveries.id, id))
+      .returning();
+    return updatedDelivery;
   }
 }
 

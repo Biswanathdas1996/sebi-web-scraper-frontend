@@ -68,6 +68,13 @@ const navItems = [
     description: "AI Assistant"
   },
   {
+    icon: MessageSquare,
+    label: "Notifications",
+    href: "/notifications",
+    color: "from-rose-500 to-orange-500",
+    description: "Circular Alerts"
+  },
+  {
     icon: BookOpen,
     label: "Documentation",
     href: "/documentation",

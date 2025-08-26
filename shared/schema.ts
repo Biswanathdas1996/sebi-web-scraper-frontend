@@ -358,3 +358,108 @@ export type ChatConversation = typeof chatConversations.$inferSelect;
 export type InsertChatConversation = z.infer<typeof insertChatConversationSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+
+// Notifications schema
+export const recipientTypeEnum = pgEnum('recipient_type', ['team', 'client', 'external']);
+export const notificationStatusEnum = pgEnum('notification_status', ['draft', 'scheduled', 'sent', 'failed', 'cancelled']);
+export const notificationTypeEnum = pgEnum('notification_type', ['email', 'sms', 'system']);
+
+// Notification templates
+export const notificationTemplates = pgTable("notification_templates", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 200 }).notNull(),
+  type: notificationTypeEnum("type").notNull(),
+  subject: varchar("subject", { length: 500 }),
+  body: text("body").notNull(),
+  isDefault: boolean("is_default").default(false),
+  createdBy: varchar("created_by", { length: 100 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Notification recipients
+export const notificationRecipients = pgTable("notification_recipients", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 200 }).notNull(),
+  email: varchar("email", { length: 300 }).notNull(),
+  phone: varchar("phone", { length: 20 }),
+  type: recipientTypeEnum("type").notNull(),
+  teamId: uuid("team_id").references(() => teams.id),
+  organization: varchar("organization", { length: 200 }),
+  designation: varchar("designation", { length: 100 }),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Circular notifications
+export const circularNotifications = pgTable("circular_notifications", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: uuid("document_id").references(() => documents.id),
+  circularReference: varchar("circular_reference", { length: 100 }),
+  circularTitle: varchar("circular_title", { length: 500 }),
+  templateId: uuid("template_id").references(() => notificationTemplates.id),
+  customSubject: varchar("custom_subject", { length: 500 }),
+  customBody: text("custom_body"),
+  notificationType: notificationTypeEnum("notification_type").notNull(),
+  status: notificationStatusEnum("status").default('draft'),
+  scheduledAt: timestamp("scheduled_at"),
+  sentAt: timestamp("sent_at"),
+  totalRecipients: integer("total_recipients").default(0),
+  successfulDeliveries: integer("successful_deliveries").default(0),
+  failedDeliveries: integer("failed_deliveries").default(0),
+  createdBy: varchar("created_by", { length: 100 }),
+  metadata: jsonb("metadata"), // Store additional context like sender settings
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Notification deliveries (track individual sends)
+export const notificationDeliveries = pgTable("notification_deliveries", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  notificationId: uuid("notification_id").references(() => circularNotifications.id).notNull(),
+  recipientId: uuid("recipient_id").references(() => notificationRecipients.id).notNull(),
+  status: varchar("status", { length: 20 }).notNull(), // 'sent', 'delivered', 'failed', 'bounced'
+  deliveredAt: timestamp("delivered_at"),
+  failureReason: text("failure_reason"),
+  providerResponse: jsonb("provider_response"), // Store SendGrid/SMS provider response
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_delivery_notification").on(table.notificationId),
+  index("idx_delivery_recipient").on(table.recipientId),
+  index("idx_delivery_status").on(table.status)
+]);
+
+// Insert schemas for notifications
+export const insertNotificationTemplateSchema = createInsertSchema(notificationTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertNotificationRecipientSchema = createInsertSchema(notificationRecipients).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCircularNotificationSchema = createInsertSchema(circularNotifications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertNotificationDeliverySchema = createInsertSchema(notificationDeliveries).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Type exports for notifications
+export type NotificationTemplate = typeof notificationTemplates.$inferSelect;
+export type InsertNotificationTemplate = z.infer<typeof insertNotificationTemplateSchema>;
+export type NotificationRecipient = typeof notificationRecipients.$inferSelect;
+export type InsertNotificationRecipient = z.infer<typeof insertNotificationRecipientSchema>;
+export type CircularNotification = typeof circularNotifications.$inferSelect;
+export type InsertCircularNotification = z.infer<typeof insertCircularNotificationSchema>;
+export type NotificationDelivery = typeof notificationDeliveries.$inferSelect;
+export type InsertNotificationDelivery = z.infer<typeof insertNotificationDeliverySchema>;

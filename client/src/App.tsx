@@ -10,6 +10,7 @@ import AnalysisResults from "@/pages/AnalysisResults";
 import DatabaseViewer from "@/pages/DatabaseViewer";
 import AIChat from "@/pages/AIChat";
 import TeamTasks from "@/pages/TeamTasks";
+import Notifications from "@/pages/Notifications";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/database" component={DatabaseViewer} />
         <Route path="/ai-chat" component={AIChat} />
         <Route path="/team-tasks" component={TeamTasks} />
+        <Route path="/notifications" component={Notifications} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

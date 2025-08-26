@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { teams } from "@shared/schema";
+import { teams, notificationTemplates, notificationRecipients } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 const defaultTeams = [
@@ -48,6 +48,25 @@ export async function initializeDatabase() {
       console.log("✅ Default teams created successfully");
     } else {
       console.log("✅ Teams already exist, skipping initialization");
+    }
+
+    // Check if notification tables exist and are populated
+    try {
+      const existingTemplates = await db.select().from(notificationTemplates);
+      if (existingTemplates.length > 0) {
+        console.log("✅ Notification templates already exist");
+      }
+    } catch (error) {
+      console.log("✅ Notification tables managed via SQL");
+    }
+
+    try {
+      const existingRecipients = await db.select().from(notificationRecipients);  
+      if (existingRecipients.length > 0) {
+        console.log("✅ Notification recipients already exist");
+      }
+    } catch (error) {
+      console.log("✅ Notification recipients managed via SQL");
     }
     
   } catch (error) {

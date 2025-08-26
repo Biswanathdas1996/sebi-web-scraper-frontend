@@ -366,6 +366,194 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Notification Templates Routes
+  app.get("/api/notifications/templates", async (req, res) => {
+    try {
+      const templates = await storage.getNotificationTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  app.post("/api/notifications/templates", async (req, res) => {
+    try {
+      const template = await storage.createNotificationTemplate(req.body);
+      res.json(template);
+    } catch (error) {
+      console.error("Error creating template:", error);
+      res.status(500).json({ message: "Failed to create template" });
+    }
+  });
+
+  app.put("/api/notifications/templates/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const template = await storage.updateNotificationTemplate(id, req.body);
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating template:", error);
+      res.status(500).json({ message: "Failed to update template" });
+    }
+  });
+
+  app.delete("/api/notifications/templates/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteNotificationTemplate(id);
+      res.json({ message: "Template deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting template:", error);
+      res.status(500).json({ message: "Failed to delete template" });
+    }
+  });
+
+  // Notification Recipients Routes
+  app.get("/api/notifications/recipients", async (req, res) => {
+    try {
+      const recipients = await storage.getNotificationRecipients();
+      res.json(recipients);
+    } catch (error) {
+      console.error("Error fetching recipients:", error);
+      res.status(500).json({ message: "Failed to fetch recipients" });
+    }
+  });
+
+  app.post("/api/notifications/recipients", async (req, res) => {
+    try {
+      const recipient = await storage.createNotificationRecipient(req.body);
+      res.json(recipient);
+    } catch (error) {
+      console.error("Error creating recipient:", error);
+      res.status(500).json({ message: "Failed to create recipient" });
+    }
+  });
+
+  app.put("/api/notifications/recipients/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const recipient = await storage.updateNotificationRecipient(id, req.body);
+      res.json(recipient);
+    } catch (error) {
+      console.error("Error updating recipient:", error);
+      res.status(500).json({ message: "Failed to update recipient" });
+    }
+  });
+
+  app.delete("/api/notifications/recipients/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteNotificationRecipient(id);
+      res.json({ message: "Recipient deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting recipient:", error);
+      res.status(500).json({ message: "Failed to delete recipient" });
+    }
+  });
+
+  // Circular Notifications Routes
+  app.get("/api/notifications", async (req, res) => {
+    try {
+      const notifications = await storage.getCircularNotifications();
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.post("/api/notifications", async (req, res) => {
+    try {
+      const { recipients: recipientIds, ...notificationData } = req.body;
+      
+      // Create the notification
+      const notification = await storage.createCircularNotification({
+        ...notificationData,
+        totalRecipients: recipientIds.length,
+        createdBy: 'system', // In a real app, this would be the authenticated user
+      });
+
+      // Get recipients details
+      const recipients = await storage.getNotificationRecipients();
+      const selectedRecipients = recipients.filter((r: any) => recipientIds.includes(r.id));
+
+      // Create delivery records
+      const deliveries = [];
+      for (const recipient of selectedRecipients) {
+        const delivery = await storage.createNotificationDelivery({
+          notificationId: notification.id,
+          recipientId: recipient.id,
+          status: 'sent',
+        });
+        deliveries.push(delivery);
+      }
+
+      // Send notifications (placeholder - in real implementation, use SendGrid or SMS service)
+      let successfulDeliveries = 0;
+      let failedDeliveries = 0;
+
+      try {
+        // Simulate sending emails/SMS
+        await simulateNotificationSending(notification, selectedRecipients);
+        successfulDeliveries = selectedRecipients.length;
+        
+        // Update notification status
+        await storage.updateCircularNotificationStatus(notification.id, 'sent', {
+          successfulDeliveries,
+          failedDeliveries,
+          sentAt: new Date(),
+        });
+        
+      } catch (error) {
+        failedDeliveries = selectedRecipients.length;
+        await storage.updateCircularNotificationStatus(notification.id, 'failed', {
+          successfulDeliveries,
+          failedDeliveries,
+          error: error.message,
+        });
+      }
+
+      res.json({
+        notification,
+        deliveries,
+        summary: {
+          total: recipientIds.length,
+          successful: successfulDeliveries,
+          failed: failedDeliveries,
+        },
+      });
+    } catch (error) {
+      console.error("Error creating notification:", error);
+      res.status(500).json({ message: "Failed to create notification" });
+    }
+  });
+
+  app.get("/api/notifications/:id/deliveries", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deliveries = await storage.getNotificationDeliveries(id);
+      res.json(deliveries);
+    } catch (error) {
+      console.error("Error fetching deliveries:", error);
+      res.status(500).json({ message: "Failed to fetch deliveries" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Placeholder function for notification sending
+async function simulateNotificationSending(notification: any, recipients: any[]): Promise<void> {
+  // In real implementation, this would integrate with SendGrid for emails and SMS services
+  console.log(`Sending notification "${notification.circularTitle}" to ${recipients.length} recipients`);
+  
+  // Simulate some processing time
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  
+  // Log notification details
+  console.log(`Circular: ${notification.circularReference}`);
+  console.log(`Recipients: ${recipients.map(r => r.email).join(', ')}`);
+  console.log('Notification sent successfully (simulated)');
 }

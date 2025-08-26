@@ -6,8 +6,22 @@ import { z } from "zod";
 import { sebiApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Play, Info } from "lucide-react";
@@ -26,12 +40,12 @@ interface WorkflowTriggerProps {
 
 export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
   const { toast } = useToast();
-  
+
   const form = useForm<WorkflowFormData>({
     resolver: zodResolver(workflowFormSchema),
     defaultValues: {
       pageNumbers: "",
-      downloadFolder: "",
+      downloadFolder: "test_enhanced_metadata",
       saveResults: true,
     },
   });
@@ -39,7 +53,10 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
   const triggerWorkflowMutation = useMutation({
     mutationFn: async (data: WorkflowFormData) => {
       const pageNumbers = data.pageNumbers
-        ? data.pageNumbers.split(",").map(p => parseInt(p.trim())).filter(p => !isNaN(p) && p > 0)
+        ? data.pageNumbers
+            .split(",")
+            .map((p) => parseInt(p.trim()))
+            .filter((p) => !isNaN(p) && p > 0)
         : undefined;
 
       return sebiApi.triggerWorkflow({
@@ -59,7 +76,8 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
     onError: (error) => {
       toast({
         title: "Workflow Failed",
-        description: error.message || "Failed to start workflow. Please try again.",
+        description:
+          error.message || "Failed to start workflow. Please try again.",
         variant: "destructive",
       });
     },
@@ -75,17 +93,27 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-xl">Start New Workflow</CardTitle>
-            <CardDescription>Configure and trigger SEBI document processing workflow</CardDescription>
+            <CardDescription>
+              Configure and trigger SEBI document processing workflow
+            </CardDescription>
           </div>
           <div className="flex items-center space-x-2 text-sm text-slate-500">
             <Info className="w-4 h-4" />
-            <span>Base URL: <code className="bg-slate-100 px-2 py-1 rounded">http://localhost:8000</code></span>
+            <span>
+              Base URL:{" "}
+              <code className="bg-slate-100 px-2 py-1 rounded">
+                http://localhost:8000
+              </code>
+            </span>
           </div>
         </div>
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="grid grid-cols-1 md:grid-cols-3 gap-6"
+          >
             <FormField
               control={form.control}
               name="pageNumbers"
@@ -93,10 +121,7 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
                 <FormItem>
                   <FormLabel>Page Numbers</FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="e.g., 1,2,3 or 1-5" 
-                      {...field}
-                    />
+                    <Input placeholder="e.g., 1,2,3 or 1-5" {...field} />
                   </FormControl>
                   <FormDescription>Leave empty for all pages</FormDescription>
                   <FormMessage />
@@ -111,10 +136,7 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
                 <FormItem>
                   <FormLabel>Download Folder</FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="my_custom_folder" 
-                      {...field}
-                    />
+                    <Input placeholder="test_enhanced_metadata" {...field} />
                   </FormControl>
                   <FormDescription>Optional custom folder name</FormDescription>
                   <FormMessage />
@@ -138,9 +160,9 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
                   </FormItem>
                 )}
               />
-              
-              <Button 
-                type="submit" 
+
+              <Button
+                type="submit"
                 className="w-full"
                 disabled={triggerWorkflowMutation.isPending}
               >
