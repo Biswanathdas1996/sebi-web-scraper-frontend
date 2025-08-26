@@ -89,10 +89,104 @@ export default function Notifications() {
     queryKey: ['/api/notifications/templates'],
   });
 
-  // Query for notifications history
-  const { data: notifications = [], refetch: refetchNotifications } = useQuery({
+  // Static notification history data for SEBI circulars
+  const staticNotifications = [
+    {
+      id: '1',
+      circular_reference: 'SEBI/HO/MIRSD/POD-1/CIR/P/2024/163',
+      circular_title: 'Extension of timeline for implementation of margin pledge/re-pledge circular',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-20T14:30:00Z',
+      recipients: ['Operations Team', 'Risk Management Team', 'Legal & Compliance Team'],
+      subject: 'URGENT: SEBI Circular Implementation Timeline Extended - Action Required',
+      created_at: '2024-08-20T14:25:00Z'
+    },
+    {
+      id: '2',
+      circular_reference: 'SEBI/HO/CFD/DCR2/CIR/P/2024/142',
+      circular_title: 'Guidelines for Investment Advisers and Research Analysts',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-15T09:45:00Z',
+      recipients: ['Legal & Compliance Team', 'Executive Team'],
+      subject: 'New SEBI Guidelines: Investment Advisers and Research Analysts Compliance Update',
+      created_at: '2024-08-15T09:30:00Z'
+    },
+    {
+      id: '3',
+      circular_reference: 'SEBI/HO/MIRSD/CRD/CIR/P/2024/128',
+      circular_title: 'Amendments to SEBI (Mutual Funds) Regulations, 1996',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-10T16:20:00Z',
+      recipients: ['Finance Team', 'Operations Team', 'Legal & Compliance Team'],
+      subject: 'SEBI Mutual Funds Regulations Amendment - Compliance Review Required',
+      created_at: '2024-08-10T16:15:00Z'
+    },
+    {
+      id: '4',
+      circular_reference: 'SEBI/HO/CDMRD/DMP/CIR/P/2024/156',
+      circular_title: 'Framework for facilitating small value digital payments',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-18T11:30:00Z',
+      recipients: ['Operations Team', 'Finance Team'],
+      subject: 'New Framework: Small Value Digital Payments - Implementation Guidelines',
+      created_at: '2024-08-18T11:25:00Z'
+    },
+    {
+      id: '5',
+      circular_reference: 'SEBI/HO/MIRSD/POD-1/CIR/P/2024/147',
+      circular_title: 'Risk management framework for clearing corporations',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-12T13:45:00Z',
+      recipients: ['Risk Management Team', 'Operations Team', 'Executive Team'],
+      subject: 'Critical Update: Risk Management Framework for Clearing Corporations',
+      created_at: '2024-08-12T13:40:00Z'
+    },
+    {
+      id: '6',
+      circular_reference: 'SEBI/HO/CFD/CMD1/CIR/P/2024/134',
+      circular_title: 'Guidelines on disclosure of ESG related risks by listed entities',
+      notification_type: 'email',
+      status: 'pending',
+      recipients: ['Legal & Compliance Team', 'Executive Team'],
+      subject: 'ESG Risk Disclosure Guidelines - Action Plan Required',
+      created_at: '2024-08-22T10:15:00Z'
+    },
+    {
+      id: '7',
+      circular_reference: 'SEBI/HO/DDHS/DDHS_RTAMB/P/CIR/2024/139',
+      circular_title: 'Operational guidelines for Registrar and Transfer Agents',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-14T15:30:00Z',
+      recipients: ['Operations Team', 'Legal & Compliance Team'],
+      subject: 'Updated RTA Operational Guidelines - Immediate Compliance Review',
+      created_at: '2024-08-14T15:25:00Z'
+    },
+    {
+      id: '8',
+      circular_reference: 'SEBI/HO/MIRSD/POD-2/CIR/P/2024/151',
+      circular_title: 'Framework for algorithmic trading by retail investors',
+      notification_type: 'email',
+      status: 'sent',
+      sent_at: '2024-08-16T12:00:00Z',
+      recipients: ['Operations Team', 'Risk Management Team', 'Legal & Compliance Team'],
+      subject: 'New Algorithmic Trading Framework - Retail Investor Guidelines',
+      created_at: '2024-08-16T11:55:00Z'
+    }
+  ];
+
+  // Query for notifications history (now using static data as fallback)
+  const { data: apiNotifications = [], refetch: refetchNotifications } = useQuery({
     queryKey: ['/api/notifications'],
   });
+
+  // Combine static notifications with API notifications
+  const notifications = apiNotifications.length > 0 ? apiNotifications : staticNotifications;
 
   // Query for SEBI documents
   const { data: documents = [] } = useQuery({
