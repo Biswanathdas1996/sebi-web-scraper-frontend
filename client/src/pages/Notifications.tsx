@@ -178,6 +178,36 @@ export default function Notifications() {
     },
   });
 
+  // Function to fill form with sample data
+  const fillSampleData = () => {
+    notificationForm.setValue("circularReference", "SEBI/HO/MIRSD/MIRSD-PoD-1/P/CIR/2024/112");
+    notificationForm.setValue("circularTitle", "Implementation of margin pledge and re-pledge mechanism for retail clients in Cash segment");
+    notificationForm.setValue("notificationType", "email");
+    notificationForm.setValue("customSubject", "URGENT: New SEBI Margin Requirements - Action Required");
+    notificationForm.setValue("customBody", `Dear Team,
+
+We have received a new SEBI circular regarding margin pledge and re-pledge mechanism implementation. This circular introduces important changes that require immediate attention:
+
+Key Points:
+• New margin requirements for retail clients in Cash segment
+• Enhanced pledge mechanism for securities
+• Updated compliance timelines and procedures
+• Risk management protocol changes
+
+Please review the attached circular and prepare implementation plan by end of this week. Schedule a compliance meeting to discuss the impact on our current operations.
+
+For any queries, contact the compliance department immediately.
+
+Best regards,
+Compliance Team`);
+    
+    // Select first 2 recipients if available
+    if (recipients && recipients.length > 0) {
+      const sampleRecipientIds = (recipients as any[]).slice(0, 2).map((r: any) => r.id);
+      setSelectedRecipients(sampleRecipientIds);
+    }
+  };
+
   const recipientForm = useForm<RecipientFormData>({
     resolver: zodResolver(recipientFormSchema),
     defaultValues: {
@@ -466,6 +496,14 @@ export default function Notifications() {
                     <Button type="button" variant="outline" onClick={() => notificationForm.reset()}>
                       <RefreshCw className="w-4 h-4 mr-2" />
                       Reset
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={fillSampleData}>
+                      <FileText className="w-4 h-4 mr-2" />
+                      Fill Sample Data
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={fillSampleData}>
+                      <FileText className="w-4 h-4 mr-2" />
+                      Fill Sample Data
                     </Button>
                   </div>
                 </form>

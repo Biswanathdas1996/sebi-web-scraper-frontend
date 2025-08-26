@@ -591,7 +591,11 @@ export class DatabaseStorage implements IStorage {
 
   // Notification Templates
   async getNotificationTemplates(): Promise<NotificationTemplate[]> {
-    return await db.select().from(notificationTemplates).orderBy(desc(notificationTemplates.createdAt));
+    const result = await db.execute(sql`
+      SELECT * FROM notification_templates 
+      ORDER BY created_at DESC
+    `);
+    return result.rows as NotificationTemplate[];
   }
 
   async createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate> {
@@ -614,11 +618,12 @@ export class DatabaseStorage implements IStorage {
 
   // Notification Recipients
   async getNotificationRecipients(): Promise<NotificationRecipient[]> {
-    return await db
-      .select()
-      .from(notificationRecipients)
-      .where(eq(notificationRecipients.isActive, true))
-      .orderBy(notificationRecipients.name);
+    const result = await db.execute(sql`
+      SELECT * FROM notification_recipients 
+      WHERE is_active = true 
+      ORDER BY name
+    `);
+    return result.rows as NotificationRecipient[];
   }
 
   async createNotificationRecipient(recipient: InsertNotificationRecipient): Promise<NotificationRecipient> {
@@ -644,10 +649,11 @@ export class DatabaseStorage implements IStorage {
 
   // Circular Notifications
   async getCircularNotifications(): Promise<CircularNotification[]> {
-    return await db
-      .select()
-      .from(circularNotifications)
-      .orderBy(desc(circularNotifications.createdAt));
+    const result = await db.execute(sql`
+      SELECT * FROM circular_notifications 
+      ORDER BY created_at DESC
+    `);
+    return result.rows as CircularNotification[];
   }
 
   async getCircularNotification(id: string): Promise<CircularNotification | undefined> {
