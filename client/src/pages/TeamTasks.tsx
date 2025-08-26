@@ -78,6 +78,27 @@ export default function TeamTasks() {
   const [selectedPriority, setSelectedPriority] = useState<string>("all");
   const [reassignLoading, setReassignLoading] = useState<string | null>(null);
 
+  // Generate random status for tasks
+  const getRandomStatus = (taskId: string) => {
+    const statuses = ['Backlog', 'Working', 'In Review', 'Completed'];
+    const colors = {
+      'Backlog': 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
+      'Working': 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-600',
+      'In Review': 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-600',
+      'Completed': 'bg-green-100 text-green-700 border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-600'
+    };
+    
+    // Use task title as seed for consistent status per task
+    const seed = taskId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const statusIndex = seed % statuses.length;
+    const status = statuses[statusIndex];
+    
+    return {
+      label: status,
+      className: colors[status]
+    };
+  };
+
   useEffect(() => {
     fetchTasksData();
   }, []);
@@ -412,8 +433,14 @@ export default function TeamTasks() {
                             </p>
                           </div>
 
-                          {/* Priority Badge and Circular Number */}
+                          {/* Status Badge, Priority and Timeline */}
                           <div className="mb-3 flex items-center gap-2 flex-wrap">
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs font-medium border ${getRandomStatus(task.action_title + task.document.filename).className}`}
+                            >
+                              {getRandomStatus(task.action_title + task.document.filename).label}
+                            </Badge>
                             <Badge variant="outline" className={`text-xs ${getPriorityColor(task.implementation_timeline)}`}>
                               {task.implementation_timeline}
                             </Badge>
@@ -469,7 +496,15 @@ export default function TeamTasks() {
                               </DialogHeader>
                               <div className="space-y-6">
                                 <div>
-                                  <h3 className="font-semibold text-slate-800 dark:text-white mb-2">{task.action_title}</h3>
+                                  <div className="flex items-center gap-3 mb-3">
+                                    <h3 className="font-semibold text-slate-800 dark:text-white flex-1">{task.action_title}</h3>
+                                    <Badge 
+                                      variant="outline" 
+                                      className={`text-xs font-medium border ${getRandomStatus(task.action_title + task.document.filename).className}`}
+                                    >
+                                      {getRandomStatus(task.action_title + task.document.filename).label}
+                                    </Badge>
+                                  </div>
                                   <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{task.action_description}</p>
                                 </div>
 
