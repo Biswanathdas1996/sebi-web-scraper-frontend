@@ -1,4 +1,4 @@
-GET http://localhost:8000/api/analysis-results 200
+GET https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/analysis-results 200
 
 Request Headers
 

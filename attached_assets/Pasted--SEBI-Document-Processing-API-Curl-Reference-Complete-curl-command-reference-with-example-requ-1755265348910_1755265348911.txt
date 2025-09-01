@@ -5,7 +5,7 @@ Complete curl command reference with example requests and responses for all API 
 ## Base URL
 
 ```
-http://localhost:8000
+https://etlab-projects.pwc.in/sebi-web-scraper-backend
 ```
 
 ## Authentication
@@ -19,7 +19,7 @@ No authentication required for this API.
 ### Request
 
 ```bash
-curl -X GET "http://localhost:8000/" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/" \
      -H "Accept: application/json"
 ```
 
@@ -41,7 +41,7 @@ curl -X GET "http://localhost:8000/" \
 ### Minimal Request
 
 ```bash
-curl -X POST "http://localhost:8000/api/trigger-workflow" \
+curl -X POST "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/trigger-workflow" \
      -H "Content-Type: application/json" \
      -d '{}'
 ```
@@ -49,7 +49,7 @@ curl -X POST "http://localhost:8000/api/trigger-workflow" \
 ### Full Request
 
 ```bash
-curl -X POST "http://localhost:8000/api/trigger-workflow" \
+curl -X POST "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/trigger-workflow" \
      -H "Content-Type: application/json" \
      -d '{
        "page_numbers": [1, 2, 3],
@@ -91,7 +91,7 @@ curl -X POST "http://localhost:8000/api/trigger-workflow" \
 ### Request
 
 ```bash
-curl -X GET "http://localhost:8000/api/workflow-status/550e8400-e29b-41d4-a716-446655440000" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/workflow-status/550e8400-e29b-41d4-a716-446655440000" \
      -H "Accept: application/json"
 ```
 
@@ -199,7 +199,7 @@ curl -X GET "http://localhost:8000/api/workflow-status/550e8400-e29b-41d4-a716-4
 ### Request
 
 ```bash
-curl -X GET "http://localhost:8000/api/scraping-metadata" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/scraping-metadata" \
      -H "Accept: application/json"
 ```
 
@@ -256,7 +256,7 @@ curl -X GET "http://localhost:8000/api/scraping-metadata" \
 ### Request
 
 ```bash
-curl -X GET "http://localhost:8000/api/analysis-results" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/analysis-results" \
      -H "Accept: application/json"
 ```
 
@@ -339,7 +339,7 @@ curl -X GET "http://localhost:8000/api/analysis-results" \
 ### Download Scraping Metadata
 
 ```bash
-curl -X GET "http://localhost:8000/api/download-scraping-metadata" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/download-scraping-metadata" \
      -H "Accept: application/json" \
      -o "downloaded_scraping_metadata.json"
 ```
@@ -347,7 +347,7 @@ curl -X GET "http://localhost:8000/api/download-scraping-metadata" \
 ### Download Analysis Results
 
 ```bash
-curl -X GET "http://localhost:8000/api/download-analysis-results" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/download-analysis-results" \
      -H "Accept: application/json" \
      -o "downloaded_analysis_results.json"
 ```
@@ -371,7 +371,7 @@ Direct file download (no JSON wrapper)
 ### Request
 
 ```bash
-curl -X GET "http://localhost:8000/api/list-tasks" \
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/list-tasks" \
      -H "Accept: application/json"
 ```
 
@@ -427,7 +427,7 @@ curl -X GET "http://localhost:8000/api/list-tasks" \
 ### Request
 
 ```bash
-curl -X DELETE "http://localhost:8000/api/clear-tasks" \
+curl -X DELETE "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/clear-tasks" \
      -H "Accept: application/json"
 ```
 
@@ -459,13 +459,13 @@ curl -X DELETE "http://localhost:8000/api/clear-tasks" \
 
 ```bash
 # Start workflow
-TASK_ID=$(curl -s -X POST "http://localhost:8000/api/trigger-workflow" \
+TASK_ID=$(curl -s -X POST "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/trigger-workflow" \
   -H "Content-Type: application/json" \
   -d '{"page_numbers": [1]}' | jq -r '.task_id')
 
 # Check status every 30 seconds
 while true; do
-  STATUS=$(curl -s "http://localhost:8000/api/workflow-status/$TASK_ID" | jq -r '.status')
+  STATUS=$(curl -s "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/workflow-status/$TASK_ID" | jq -r '.status')
   echo "Current status: $STATUS"
 
   if [[ "$STATUS" == "completed" || "$STATUS" == "failed" ]]; then
@@ -476,15 +476,15 @@ while true; do
 done
 
 # Get final results
-curl -s "http://localhost:8000/api/workflow-status/$TASK_ID" | jq '.'
+curl -s "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/workflow-status/$TASK_ID" | jq '.'
 ```
 
 ### 2. Batch Download Results
 
 ```bash
 # Download both result files
-curl -X GET "http://localhost:8000/api/download-scraping-metadata" -o scraping_metadata.json
-curl -X GET "http://localhost:8000/api/download-analysis-results" -o sebi_document_analysis_results.json
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/download-scraping-metadata" -o scraping_metadata.json
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/download-analysis-results" -o sebi_document_analysis_results.json
 
 echo "Files downloaded successfully!"
 ls -la *.json
@@ -494,20 +494,20 @@ ls -la *.json
 
 ```bash
 # Check API status
-curl -s "http://localhost:8000/" | jq '.message'
+curl -s "https://etlab-projects.pwc.in/sebi-web-scraper-backend/" | jq '.message'
 
 # List all current tasks
-curl -s "http://localhost:8000/api/list-tasks" | jq '.tasks[] | {task_id, status, started_at}'
+curl -s "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/list-tasks" | jq '.tasks[] | {task_id, status, started_at}'
 
 # Clear old completed tasks
-curl -X DELETE "http://localhost:8000/api/clear-tasks" | jq '.message'
+curl -X DELETE "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/clear-tasks" | jq '.message'
 ```
 
 ### 4. Error Handling Example
 
 ```bash
 # Trigger workflow with error handling
-response=$(curl -s -w "%{http_code}" -X POST "http://localhost:8000/api/trigger-workflow" \
+response=$(curl -s -w "%{http_code}" -X POST "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/trigger-workflow" \
   -H "Content-Type: application/json" \
   -d '{"page_numbers": [1]}')
 
@@ -558,7 +558,7 @@ curl: (7) Failed to connect to localhost port 8000: Connection refused
 ### Invalid JSON
 
 ```bash
-curl -X POST "http://localhost:8000/api/trigger-workflow" -d "invalid json"
+curl -X POST "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/trigger-workflow" -d "invalid json"
 ```
 
 **Response**:

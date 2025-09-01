@@ -5,7 +5,7 @@ This API provides comprehensive access to all database tables and their correspo
 
 ## Base URL
 ```
-http://localhost:8000
+https://etlab-projects.pwc.in/sebi-web-scraper-backend
 ```
 
 ## Authentication
@@ -256,34 +256,34 @@ Returns a summary of database status including table counts and health informati
 
 ### Fetch All Data
 ```bash
-curl -X GET "http://localhost:8000/api/database/tables"
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/tables"
 ```
 
 ### Get Schema Information
 ```bash
-curl -X GET "http://localhost:8000/api/database/schema"
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/schema"
 ```
 
 ### Get Specific Table with Pagination
 ```bash
-curl -X GET "http://localhost:8000/api/database/table/sebi_documents?limit=20&offset=40"
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/table/sebi_documents?limit=20&offset=40"
 ```
 
 ### Get Database Summary
 ```bash
-curl -X GET "http://localhost:8000/api/database/summary"
+curl -X GET "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/summary"
 ```
 
 ### PowerShell Examples
 ```powershell
 # Get all tables
-Invoke-RestMethod -Uri "http://localhost:8000/api/database/tables" -Method GET
+Invoke-RestMethod -Uri "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/tables" -Method GET
 
 # Get specific table
-Invoke-RestMethod -Uri "http://localhost:8000/api/database/table/sebi_documents" -Method GET
+Invoke-RestMethod -Uri "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/table/sebi_documents" -Method GET
 
 # Get summary
-Invoke-RestMethod -Uri "http://localhost:8000/api/database/summary" -Method GET
+Invoke-RestMethod -Uri "https://etlab-projects.pwc.in/sebi-web-scraper-backend/api/database/summary" -Method GET
 ```
 
 ## Error Handling

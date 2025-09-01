@@ -102,7 +102,7 @@ export default function WorkflowTrigger({ onSuccess }: WorkflowTriggerProps) {
             <span>
               Base URL:{" "}
               <code className="bg-slate-100 px-2 py-1 rounded">
-                http://localhost:8000
+                https://etlab-projects.pwc.in/sebi-web-scraper-backend
               </code>
             </span>
           </div>
